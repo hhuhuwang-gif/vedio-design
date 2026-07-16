@@ -1144,8 +1144,78 @@
     body.work-collage .dualOnly { display: none !important; }
     body.work-dual .collageOnly { display: none !important; }
     body.work-collage .sidePanel { display: none !important; }
+    body.work-dual .sidePanel { display: none !important; }
+    body.work-dual .dualHide { display: none !important; }
     body.work-collage .collageSecondary { display: none; }
     body.work-collage .onboard { margin-bottom: 8px; border-radius: var(--radius-lg); }
+    /* 双图快修：首屏两大投放区 */
+    body.work-dual #dropzone { display: none !important; }
+    body.work-dual .pasteHintBar { display: none !important; }
+    body.work-dual .privacyLine { margin-top: 4px; font-size: 11px; text-align: center; }
+    body.work-dual .topActions { grid-template-columns: 1fr 1fr; }
+    body.work-dual .comparePreviewArea {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 12px;
+      background: linear-gradient(180deg, #f8f9fc 0%, #eef1f6 100%);
+      border-bottom: 1px solid var(--line);
+      flex: 0 0 auto;
+    }
+    body.work-dual .comparePreviewCard {
+      min-height: 0;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-soft);
+    }
+    body.work-dual .comparePreviewBody {
+      min-height: min(46vh, 420px);
+      max-height: min(52vh, 520px);
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      padding: 10px;
+      cursor: copy;
+    }
+    body.work-dual .comparePreviewBody.has-image { cursor: cell; }
+    body.work-dual .comparePreviewBody.active-paste-zone {
+      outline: 3px solid var(--orange);
+      outline-offset: -3px;
+      box-shadow: inset 0 0 0 2px rgba(255,149,0,0.25);
+    }
+    body.work-dual .canvasScroller {
+      min-height: 140px;
+      max-height: 26vh;
+    }
+    body.work-dual .dualOpsBar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    body.work-dual .dualOpsBar button {
+      min-height: 42px;
+      border-radius: 980px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    body.work-dual .dualOpsBar button.is-active {
+      box-shadow: 0 0 0 3px rgba(255,149,0,0.35);
+    }
+    body.work-dual .dualMetaLine {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--muted);
+      margin: 6px 0 8px;
+      padding: 8px;
+      border-radius: 12px;
+      background: var(--surface-2);
+    }
+    body.work-dual .dualMetaLine strong { color: var(--primary); }
+    body.work-collage .dualOpsBar,
+    body.work-collage .dualMetaLine { display: none !important; }
+    body:not(.work-dual) .dualOpsBar,
+    body:not(.work-dual) .dualMetaLine { display: none !important; }
     .collagePanel { margin-bottom: 0; }
     .poolEmptyHint {
       width: 100%;
@@ -1585,19 +1655,29 @@
           <input id="imageInput" class="hidden-file" type="file" accept="image/*" multiple>
         </div>
 
+        <div class="dualOpsBar" id="dualOpsBar">
+          <button type="button" id="pasteLeftBtn" class="orange is-active">粘贴到左图（目标）</button>
+          <button type="button" id="pasteRightBtn" class="primary">粘贴到右图（素材）</button>
+        </div>
+        <div class="dualMetaLine" id="dualMetaLine">基准比例：未设定 · 先放左图</div>
+
         <div class="topActions">
-          <button id="pasteImageBtn" class="orange" type="button">粘贴进素材池</button>
+          <button id="pasteImageBtn" class="orange collageOnly" type="button">粘贴进素材池</button>
           <button id="downloadBtn" class="success" type="button">导出 PNG</button>
-          <button id="subtitlesMasterBtn" class="subtitlesMasterBtn is-off collageHide" type="button" title="一键开关字幕叠层">字幕：关</button>
-          <button id="splitBtn" class="primary collageHide" type="button">生成字幕</button>
-          <button id="cropGridBtn" class="secondary collageHide" type="button">纯画面</button>
+          <button id="subtitlesMasterBtn" class="subtitlesMasterBtn is-off dualHide collageHide" type="button" title="一键开关字幕叠层">字幕：关</button>
+          <button id="splitBtn" class="primary dualHide collageHide" type="button">生成字幕</button>
+          <button id="cropGridBtn" class="secondary dualHide collageHide" type="button">纯画面</button>
         </div>
         <input id="subtitlesEnabled" class="hiddenToggle" type="checkbox">
-        <div id="pasteHintBar" class="pasteHintBar" role="status">已加入素材池 ↓ 看左侧缩略图与点格区，右侧是成片板</div>
-        <p class="privacyLine">🔒 仅本机处理，不上传 · 粘贴后图片在<strong>左侧素材池</strong>与<strong>右侧成片板</strong></p>
+        <div id="pasteHintBar" class="pasteHintBar collageOnly" role="status">已加入素材池 ↓ 看左侧缩略图与点格区，右侧是成片板</div>
+        <p class="privacyLine">🔒 仅本机处理，不上传</p>
 
         <details class="moreTools" id="moreTools">
-          <summary>更多设置 · 分享 / 导出倍率 / 字幕参数</summary>
+          <summary>更多设置 · 分享 / 导出 / 字幕 / 纯画面</summary>
+          <div class="stackButtons dualOnly" style="margin-bottom:10px;">
+            <button id="subtitlesMasterBtn2" class="subtitlesMasterBtn is-off secondary" type="button">字幕开关</button>
+            <button id="cropGridBtn2" class="secondary" type="button">纯画面</button>
+          </div>
           <div class="shareBar">
             <button id="demoBtn" class="primary" type="button">一键试用示例</button>
             <button id="jimengPresetBtn" class="secondary" type="button">即梦预设</button>
@@ -1721,51 +1801,25 @@
           <div id="productList" class="productList" aria-live="polite"></div>
         </div>
 
-        <div class="quickBlock toggleStack dualOnly">
-          <div class="quickTitle">批量拖动</div>
-          <input id="multiSelect" class="hiddenToggle" type="checkbox">
-          <input id="editRow" class="hiddenToggle" type="checkbox">
-          <input id="editColumn" class="hiddenToggle" type="checkbox">
-          <input id="editAll" class="hiddenToggle" type="checkbox">
-          <div class="toggleButtons batch">
-            <button id="multiSelectBtn" class="toggleBtn" type="button">多选模式</button>
-            <button id="editRowBtn" class="toggleBtn" type="button">同排联动</button>
-            <button id="editColumnBtn" class="toggleBtn" type="button">竖排联动</button>
-            <button id="editAllBtn" class="toggleBtn" type="button">全部联动</button>
-          </div>
-        </div>
-
-        <div class="quickBlock">
-          <div class="quickTitle">选字幕框</div>
-          <div class="boxList" id="boxButtons"></div>
-        </div>
-
-        <div class="quickBlock">
-          <div class="quickTitle">框操作</div>
-          <div class="stackButtons">
-            <button id="addBoxBtn" class="secondary">添加框</button>
-            <button id="deleteBoxBtn" class="warn">删除框</button>
-            <button id="applyAllBtn" class="secondary">同步尺寸</button>
-            <button id="resetBtn" class="secondary" type="button" title="恢复默认三排框位并覆盖记忆">重置框位</button>
-          </div>
-        </div>
-
         <div class="quickBlock dualOnly" id="cellPatchBlockWrap">
-          <div class="quickTitle">宫格分镜替换 · 双图快修</div>
-          <div class="cellPreviewPair">
+          <div class="quickTitle">双图快修 · 操作</div>
+          <p class="mini">右侧两大区直接粘贴/点格。左=目标底图（定基准比例），右=素材。</p>
+          <!-- 保留隐藏的小投放区供原有逻辑绑定 -->
+          <div class="cellPreviewPair" style="display:none;" aria-hidden="true">
             <div id="targetPreviewDropzone" class="miniDropzone cellPreviewDrop active-paste">
               <div class="cellPreviewName">较完美成品1</div>
               <img id="targetPreviewImg" alt="">
-              <span id="targetDropText">左边放较完美成品1<br>单击选中，双击上传，Ctrl+V 粘贴</span>
+              <span id="targetDropText">左</span>
               <input id="targetImageInput" class="hidden-file" type="file" accept="image/*">
             </div>
             <div id="donorDropzone" class="miniDropzone cellPreviewDrop">
               <div class="cellPreviewName">要替换素材2</div>
               <img id="donorPreviewImg" alt="">
-              <span id="donorDropText">右边放要替换素材2<br>单击选中，双击上传，Ctrl+V 粘贴</span>
+              <span id="donorDropText">右</span>
               <input id="donorImageInput" class="hidden-file" type="file" accept="image/*">
             </div>
           </div>
+          <div class="cellPickBadge" id="cellPickBadge">目标 <em id="badgeTargetCell">1</em> · 素材 <em id="badgeDonorCell">1</em></div>
           <div class="miniGridLabel" style="margin-top:10px;">
             <div>
               <label for="donorCell">素材格</label>
@@ -1786,18 +1840,52 @@
           </div>
           <div class="stackButtons" style="margin-top:10px;">
             <button id="previewPatchBtn" class="secondary" type="button">预览覆盖</button>
-            <button id="applyPatchBtn" class="success" type="button">应用到当前图</button>
-            <button id="mirrorTargetCellBtn" class="success" type="button">镜像左图当前格</button>
-            <button id="mirrorDonorCellBtn" class="success" type="button">镜像右图当前格</button>
+            <button id="applyPatchBtn" class="success" type="button">应用到左图</button>
+          </div>
+          <div class="stackButtons" style="margin-top:8px;">
+            <button id="mirrorTargetCellBtn" class="success" type="button">镜像左格</button>
+            <button id="mirrorDonorCellBtn" class="success" type="button">镜像右格</button>
+          </div>
+          <div class="stackButtons" style="margin-top:8px;">
             <button id="swapTargetCellsBtn" class="success" type="button">左图内互换</button>
             <button id="swapDonorCellsBtn" class="success" type="button">右图内互换</button>
+          </div>
+          <div class="stackButtons" style="margin-top:8px;">
+            <button id="undoLastChangeBtn" class="secondary" type="button">撤回</button>
+            <button id="redoLastChangeBtn" class="secondary" type="button">重做</button>
+          </div>
+          <div class="stackButtons" style="margin-top:8px;">
             <button id="exportCellBtn" class="secondary" type="button">导出小分镜</button>
             <button id="clearPatchBtn" class="warn" type="button">清除预览</button>
-            <button id="undoLastChangeBtn" class="secondary" type="button">撤回</button>
-            <button id="redoLastChangeBtn" class="secondary" type="button">返回上一步</button>
           </div>
-          <div class="cellPickBadge" id="cellPickBadge">目标 <em id="badgeTargetCell">1</em> · 素材 <em id="badgeDonorCell">1</em></div>
-          <div class="cellPatchHint" id="cellPatchHint">用法：点预览图选格（有黄框+格号）。左=目标、右=素材 → 预览覆盖 / 应用 / 镜像 / 互换。连续点两格可互换。Ctrl+Z 撤回。</div>
+          <div class="cellPatchHint" id="cellPatchHint">点右侧大图选格。替换默认按目标格等比 cover 填充（对齐左图基准）。</div>
+        </div>
+
+        <div class="quickBlock dualHide">
+          <div class="quickTitle">选字幕框</div>
+          <div class="boxList" id="boxButtons"></div>
+        </div>
+        <div class="quickBlock dualHide">
+          <div class="quickTitle">框操作</div>
+          <div class="stackButtons">
+            <button id="addBoxBtn" class="secondary">添加框</button>
+            <button id="deleteBoxBtn" class="warn">删除框</button>
+            <button id="applyAllBtn" class="secondary">同步尺寸</button>
+            <button id="resetBtn" class="secondary" type="button" title="恢复默认三排框位并覆盖记忆">重置框位</button>
+          </div>
+        </div>
+        <div class="quickBlock toggleStack dualHide">
+          <div class="quickTitle">批量拖动</div>
+          <input id="multiSelect" class="hiddenToggle" type="checkbox">
+          <input id="editRow" class="hiddenToggle" type="checkbox">
+          <input id="editColumn" class="hiddenToggle" type="checkbox">
+          <input id="editAll" class="hiddenToggle" type="checkbox">
+          <div class="toggleButtons batch">
+            <button id="multiSelectBtn" class="toggleBtn" type="button">多选模式</button>
+            <button id="editRowBtn" class="toggleBtn" type="button">同排联动</button>
+            <button id="editColumnBtn" class="toggleBtn" type="button">竖排联动</button>
+            <button id="editAllBtn" class="toggleBtn" type="button">全部联动</button>
+          </div>
         </div>
 
         <div class="quickBlock collageOnly">
@@ -1868,6 +1956,9 @@
           <strong id="previewHeaderTitle">成片板 · 顺序 1→9</strong>
           <span id="previewHeaderHint">点素材小格填入下一空位；拖拽槽位可调序</span>
         </div>
+        <div class="dualOnly dualStageHint" style="text-align:center;padding:8px 12px 0;font-size:12px;font-weight:650;color:var(--muted);">
+          点选下方左/右大图投放 · 也可点顶栏「粘贴到左/右」· 空图时 Ctrl+V 贴到当前高亮侧
+        </div>
         <!-- 顺序拼板成片 3×3 -->
         <div class="collageOnly" id="filmBoardWrap">
           <div id="filmBoard" class="filmBoard" aria-label="成片九宫格"></div>
@@ -1881,25 +1972,25 @@
         </div>
         <div class="comparePreviewArea dualOnly">
           <div class="comparePreviewCard">
-            <div class="comparePreviewTitle">较完美成品1 <span>左：目标 · 点格选择</span></div>
-            <div id="bigTargetPreviewBody" class="comparePreviewBody">
+            <div class="comparePreviewTitle">左 · 目标底图 <span>定基准比例 · 点此粘贴</span></div>
+            <div id="bigTargetPreviewBody" class="comparePreviewBody active-paste-zone">
               <div class="previewImageStack" id="targetImageStack">
                 <img id="bigTargetPreviewImg" alt="">
                 <div id="targetGridLines" class="previewGridLines" aria-hidden="true"></div>
                 <div id="targetCellGlow" class="cellSelectGlow"><span class="cellNo">1</span></div>
               </div>
-              <div class="compareEmpty">还没有放入较完美成品1<br>点左侧“较完美成品1”后 Ctrl+V 粘贴</div>
+              <div class="compareEmpty">拖入 / 双击上传 / Ctrl+V<br><strong>较完美成品（基准）</strong></div>
             </div>
           </div>
           <div class="comparePreviewCard">
-            <div class="comparePreviewTitle">要替换素材2 <span>右：素材 · 点格选择</span></div>
+            <div class="comparePreviewTitle">右 · 素材图 <span>点格取分镜 · 点此粘贴</span></div>
             <div id="bigDonorPreviewBody" class="comparePreviewBody">
               <div class="previewImageStack" id="donorImageStack">
                 <img id="bigDonorPreviewImg" alt="">
                 <div id="donorGridLines" class="previewGridLines" aria-hidden="true"></div>
                 <div id="donorCellGlow" class="cellSelectGlow"><span class="cellNo">1</span></div>
               </div>
-              <div class="compareEmpty">还没有放入要替换素材2<br>点左侧“要替换素材2”后 Ctrl+V 粘贴</div>
+              <div class="compareEmpty">拖入 / 双击上传 / Ctrl+V<br><strong>要替换的素材</strong></div>
             </div>
           </div>
         </div>
@@ -2839,14 +2930,32 @@
       syncCellPickBadge();
     }
 
+    /** 源矩形 cover 填入目标矩形（等比铺满，居中裁切） */
+    function drawImageRectCover(context, image, sx, sy, sw, sh, dx, dy, dw, dh) {
+      if (!image || sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0) return;
+      const scale = Math.max(dw / sw, dh / sh);
+      const tw = sw * scale;
+      const th = sh * scale;
+      const ox = dx + (dw - tw) / 2;
+      const oy = dy + (dh - th) / 2;
+      context.save();
+      context.beginPath();
+      context.rect(dx, dy, dw, dh);
+      context.clip();
+      context.drawImage(image, sx, sy, sw, sh, ox, oy, tw, th);
+      context.restore();
+    }
+
     function drawCellPatch(context, w, h, patch = cellPatch) {
       if (!patch || !patch.image) return;
       const sourceW = patch.image.naturalWidth || patch.image.width;
       const sourceH = patch.image.naturalHeight || patch.image.height;
-      // 源格按素材图尺寸；目标格按当前画布上底图 contain 区域
+      // 源格按素材图尺寸；目标格按当前画布上底图布局
       const src = gridCellRect(patch.sourceIndex, sourceW, sourceH, patch.image);
       const dst = gridCellRect(patch.targetIndex, w, h, baseImage);
-      context.drawImage(
+      // P1：等比 cover 填入目标格，避免非等比拉伸
+      drawImageRectCover(
+        context,
         patch.image,
         src.x, src.y, src.w, src.h,
         dst.x, dst.y, dst.w, dst.h
@@ -2857,6 +2966,77 @@
         context.lineWidth = Math.max(3, w / 360);
         context.strokeRect(dst.x + 2, dst.y + 2, dst.w - 4, dst.h - 4);
         context.restore();
+      }
+    }
+
+    // 双图基准比例（以左图为准）
+    let dualBaseAspect = null; // w/h
+    let dualBaseSize = null; // { w, h }
+
+    function updateDualMetaLine() {
+      const el = document.getElementById("dualMetaLine");
+      if (!el) return;
+      if (dualBaseSize && dualBaseSize.w) {
+        const r = dualBaseAspect ? dualBaseAspect.toFixed(3) : "?";
+        el.innerHTML = `基准（左图）：<strong>${dualBaseSize.w}×${dualBaseSize.h}</strong> · 比例 ${r} · 后续替换 cover 对齐格`;
+      } else {
+        el.textContent = "基准比例：未设定 · 先放左图（目标底图）";
+      }
+    }
+
+    function setDualBaseFromImage(img) {
+      if (!img) return;
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      if (!w || !h) return;
+      dualBaseAspect = w / h;
+      dualBaseSize = { w, h };
+      applyDualPreviewAspect(w / h);
+      updateDualMetaLine();
+    }
+
+    function applyDualPreviewAspect(aspect) {
+      if (!aspect || !Number.isFinite(aspect) || aspect <= 0) aspect = 1;
+      [bigTargetPreviewBody, bigDonorPreviewBody].forEach(body => {
+        if (!body) return;
+        body.style.aspectRatio = `${aspect} / 1`;
+      });
+    }
+
+    function syncPasteTargetUi() {
+      const leftBtn = document.getElementById("pasteLeftBtn");
+      const rightBtn = document.getElementById("pasteRightBtn");
+      if (leftBtn) leftBtn.classList.toggle("is-active", pasteTarget !== "donor");
+      if (rightBtn) rightBtn.classList.toggle("is-active", pasteTarget === "donor");
+      if (bigTargetPreviewBody) {
+        bigTargetPreviewBody.classList.toggle("active-paste-zone", pasteTarget !== "donor");
+      }
+      if (bigDonorPreviewBody) {
+        bigDonorPreviewBody.classList.toggle("active-paste-zone", pasteTarget === "donor");
+      }
+    }
+
+    function setPasteTarget(side, { silent = false } = {}) {
+      pasteTarget = side === "donor" ? "donor" : "base";
+      if (pasteTarget === "donor") {
+        donorDropzone?.classList.add("active-paste");
+        targetPreviewDropzone?.classList.remove("active-paste");
+      } else {
+        targetPreviewDropzone?.classList.add("active-paste");
+        donorDropzone?.classList.remove("active-paste");
+      }
+      syncPasteTargetUi();
+      if (!silent) {
+        showActionToast(pasteTarget === "donor" ? "粘贴目标：右图（素材）" : "粘贴目标：左图（目标）", "info");
+      }
+    }
+
+    function maybeWarnCellAspect(srcRect, dstRect) {
+      if (!srcRect || !dstRect || !srcRect.w || !dstRect.w) return;
+      const sa = srcRect.w / srcRect.h;
+      const da = dstRect.w / dstRect.h;
+      if (Math.abs(sa - da) / da > 0.08) {
+        showActionToast("格比例略有差异，已 cover 裁切对齐", "info");
       }
     }
 
@@ -3330,20 +3510,21 @@
           bigTargetPreviewBody.classList.add("has-image");
           bigTargetPreviewImg.src = img.src;
           targetDropText.innerHTML = "较完美成品1已载入<br>右侧素材格会覆盖到这张图上";
-          targetPreviewDropzone.classList.add("active-paste");
-          donorDropzone.classList.remove("active-paste");
-          pasteTarget = "base";
+          setPasteTarget("base", { silent: true });
+          // P1：左图定基准比例
+          setDualBaseFromImage(img);
           ensureSubtitleBoxes();
           const autoGen = document.getElementById("autoGenOnImage");
-          const didGen = autoGen && autoGen.checked && scriptInput.value.trim()
+          const didGen = autoGen && autoGen.checked && scriptInput.value.trim() && !document.body.classList.contains("work-dual")
             ? fillLinesFromScript({ silent: true })
             : false;
           flashDropHint(didGen
             ? "图已载入，字幕已按脚本自动生成，可直接导出。"
-            : "图已载入，框位已保留。有脚本可点「生成字幕」。");
-          showActionToast(didGen ? "图已载入 · 字幕已生成" : "图已载入 · 框位保留", "success");
+            : "左图（基准）已载入，可继续放右图素材。");
+          showActionToast(didGen ? "图已载入 · 字幕已生成" : "左图已载入 · 已锁定基准比例", "success");
           syncBaseImageUi();
           render();
+          requestAnimationFrame(() => updatePreviewOverlays());
       });
     }
 
@@ -3365,11 +3546,29 @@
         bigDonorPreviewBody.classList.add("has-image");
         bigDonorPreviewImg.src = img.src;
         donorDropText.innerHTML = "要替换素材2已载入<br>从这张图里选择要切的分镜";
-        donorDropzone.classList.add("active-paste");
-        targetPreviewDropzone.classList.remove("active-paste");
-        pasteTarget = "donor";
-        cellPatchHint.textContent = "已载入素材宫格图：选择素材格和目标格后，可预览覆盖、应用到当前图，或单独导出小分镜。";
-        showActionToast("要替换素材2已载入", "success");
+        setPasteTarget("donor", { silent: true });
+        // 若尚无左图基准，先用右图撑预览框；有左图则保持左图比例
+        if (!dualBaseAspect) {
+          const w = img.naturalWidth || img.width;
+          const h = img.naturalHeight || img.height;
+          if (w && h) applyDualPreviewAspect(w / h);
+        } else {
+          applyDualPreviewAspect(dualBaseAspect);
+        }
+        // 与基准比例差异提示
+        if (dualBaseAspect) {
+          const w = img.naturalWidth || img.width;
+          const h = img.naturalHeight || img.height;
+          if (w && h) {
+            const ra = w / h;
+            if (Math.abs(ra - dualBaseAspect) / dualBaseAspect > 0.05) {
+              showActionToast("右图与左图比例不同，预览已按左图画框对齐", "info");
+            }
+          }
+        }
+        cellPatchHint.textContent = "素材已载入：点右图选素材格，点左图选目标格，再预览/应用（cover 对齐）。";
+        showActionToast("右图素材已载入", "success");
+        requestAnimationFrame(() => updatePreviewOverlays());
       });
     }
 
@@ -3433,7 +3632,16 @@
       if (!ensureCellPatch()) return;
       const sourceNo = Number(donorCellInput.value) + 1;
       const targetNo = Number(targetCellInput.value) + 1;
-      cellPatchHint.textContent = `正在预览：素材第 ${sourceNo} 格 → 当前宫格第 ${targetNo} 格。满意后点“应用到当前图”。`;
+      if (donorImage && baseImage) {
+        const sw = donorImage.naturalWidth || donorImage.width;
+        const sh = donorImage.naturalHeight || donorImage.height;
+        const tw = baseImage.naturalWidth || baseImage.width || outputW;
+        const th = baseImage.naturalHeight || baseImage.height || outputH;
+        const src = gridCellRect(Number(donorCellInput.value), sw, sh, donorImage);
+        const dst = gridCellRect(Number(targetCellInput.value), tw, th, baseImage);
+        maybeWarnCellAspect(src, dst);
+      }
+      cellPatchHint.textContent = `预览：右图第 ${sourceNo} 格 → 左图第 ${targetNo} 格（cover 对齐）。满意后点「应用到左图」。`;
       render();
     }
 
@@ -3454,6 +3662,7 @@
       bigTargetPreviewImg.src = lockedDataUrl;
       targetDropText.innerHTML = "较完美成品1已锁定<br>可以继续替换下一个分镜";
       cellPatchHint.textContent = "已锁定当前替换结果：它已经变成新的较完美成品1。现在可以继续点击下一组分镜再替换。";
+      setDualBaseFromImage(patchedCanvas);
       render();
       updateCellGlow("target");
       showActionToast("已应用并锁定当前替换，可继续下一格", "success");
@@ -3596,11 +3805,11 @@
         }
         return;
       }
-      const pasted = handlePastedImageFromItems(event.clipboardData?.items, pasteTarget === "donor" ? handleDonorImageFile : handleImageFile);
+      const handler = pasteTarget === "donor" ? handleDonorImageFile : handleImageFile;
+      const pasted = handlePastedImageFromItems(event.clipboardData?.items, handler);
       if (pasted) {
         event.preventDefault();
-        flashDropHint(pasteTarget === "donor" ? "已粘贴素材宫格图，可以选择素材格" : "已从剪贴板粘贴图片，可以开始遮字");
-        showActionToast(pasteTarget === "donor" ? "已粘贴到要替换素材2" : "已粘贴到较完美成品1", "success");
+        showActionToast(pasteTarget === "donor" ? "已粘贴到右图（素材）" : "已粘贴到左图（目标）", "success");
       }
     });
     dropzone.addEventListener("click", () => {
@@ -3688,12 +3897,68 @@
       updatePreviewOverlays();
       if (cellPatch) previewCellPatch();
     });
-    bigTargetPreviewBody.addEventListener("click", event => selectCellFromPreview(event, "target"));
-    bigDonorPreviewBody.addEventListener("click", event => selectCellFromPreview(event, "donor"));
-    bigTargetPreviewImg.addEventListener("load", () => updatePreviewOverlays());
+    bigTargetPreviewBody.addEventListener("click", event => {
+      setPasteTarget("base", { silent: true });
+      selectCellFromPreview(event, "target");
+    });
+    bigDonorPreviewBody.addEventListener("click", event => {
+      setPasteTarget("donor", { silent: true });
+      selectCellFromPreview(event, "donor");
+    });
+    bigTargetPreviewBody.addEventListener("dblclick", () => {
+      setPasteTarget("base", { silent: true });
+      targetImageInput?.click();
+    });
+    bigDonorPreviewBody.addEventListener("dblclick", () => {
+      setPasteTarget("donor", { silent: true });
+      donorImageInput?.click();
+    });
+    ["dragenter", "dragover"].forEach(ev => {
+      bigTargetPreviewBody.addEventListener(ev, e => { e.preventDefault(); bigTargetPreviewBody.classList.add("is-dragover"); });
+      bigDonorPreviewBody.addEventListener(ev, e => { e.preventDefault(); bigDonorPreviewBody.classList.add("is-dragover"); });
+    });
+    bigTargetPreviewBody.addEventListener("dragleave", e => {
+      if (!bigTargetPreviewBody.contains(e.relatedTarget)) bigTargetPreviewBody.classList.remove("is-dragover");
+    });
+    bigDonorPreviewBody.addEventListener("dragleave", e => {
+      if (!bigDonorPreviewBody.contains(e.relatedTarget)) bigDonorPreviewBody.classList.remove("is-dragover");
+    });
+    bigTargetPreviewBody.addEventListener("drop", e => {
+      e.preventDefault();
+      bigTargetPreviewBody.classList.remove("is-dragover");
+      setPasteTarget("base", { silent: true });
+      const f = e.dataTransfer?.files?.[0];
+      if (f) handleImageFile(f);
+    });
+    bigDonorPreviewBody.addEventListener("drop", e => {
+      e.preventDefault();
+      bigDonorPreviewBody.classList.remove("is-dragover");
+      setPasteTarget("donor", { silent: true });
+      const f = e.dataTransfer?.files?.[0];
+      if (f) handleDonorImageFile(f);
+    });
+    bigTargetPreviewImg.addEventListener("load", () => {
+      if (baseImage) setDualBaseFromImage(baseImage);
+      updatePreviewOverlays();
+    });
     bigDonorPreviewImg.addEventListener("load", () => updatePreviewOverlays());
     window.addEventListener("resize", () => updatePreviewOverlays());
     window.addEventListener("scroll", () => updatePreviewOverlays(), true);
+
+    document.getElementById("pasteLeftBtn")?.addEventListener("click", () => {
+      setPasteTarget("base");
+      pasteImageFromClipboard(handleImageFile);
+    });
+    document.getElementById("pasteRightBtn")?.addEventListener("click", () => {
+      setPasteTarget("donor");
+      pasteImageFromClipboard(handleDonorImageFile);
+    });
+    document.getElementById("cropGridBtn2")?.addEventListener("click", () => {
+      document.getElementById("cropGridBtn")?.click();
+    });
+    document.getElementById("subtitlesMasterBtn2")?.addEventListener("click", () => {
+      document.getElementById("subtitlesMasterBtn")?.click();
+    });
 
     canvas.addEventListener("mousemove", event => {
       if (dragState) return;
@@ -4610,10 +4875,14 @@
         if (dropTitle) dropTitle.textContent = "拖入多张即梦九宫格（进素材池）";
         if (dropHint) dropHint.textContent = "可多选 · PNG/JPG/WebP · Ctrl+V 粘贴 · 本地处理不上传";
       } else {
-        if (title) title.textContent = "预览区 · 点格改图";
-        if (hint) hint.textContent = "点左/右图选格（黄框+编号）；替换 / 镜像 / 互换";
-        if (dropTitle) dropTitle.textContent = "拖入即梦九宫格图";
-        if (dropHint) dropHint.textContent = "PNG / JPG / WebP · 点击选文件 · Ctrl+V 粘贴 · 不会上传服务器";
+        if (title) title.textContent = "双图快修 · 左目标 / 右素材";
+        if (hint) hint.textContent = "两大区直接粘贴点格 · 左图定基准比例 · 替换 cover 对齐";
+        if (dropTitle) dropTitle.textContent = "双图模式请用右侧两大投放区";
+        if (dropHint) dropHint.textContent = "顶栏可切换「粘贴到左/右」";
+        if (dualBaseAspect) applyDualPreviewAspect(dualBaseAspect);
+        else applyDualPreviewAspect(1);
+        updateDualMetaLine();
+        syncPasteTargetUi();
         requestAnimationFrame(() => updatePreviewOverlays());
       }
       try { localStorage.setItem("vedio-design-work-mode", workMode); } catch (_) {}
@@ -5479,9 +5748,9 @@
         <li><kbd>Delete</kbd> 删除选中框 · <kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤回 · <kbd>Ctrl</kbd>+<kbd>Y</kbd> 重做</li>
         <li>点左/右分镜图选格，<kbd>Enter</kbd> 应用到当前宫格</li>
         <li><strong>顺序拼板</strong>：多图进池 → 点小格填 1→9 → 拖拽调序 → 合成</li>
-        <li><strong>成品箱</strong>：命名存入 · 改名 · 下载 · 勾选打包 ZIP</li>
-        <li><strong>双图快修</strong>：左成品+右素材，替换/镜像/互换</li>
-        <li>图片仅在本机处理（IndexedDB），不上传服务器</li>
+        <li><strong>双图快修</strong>：首屏左右两大投放区；左图定基准比例；替换 cover 对齐</li>
+        <li><strong>成品箱</strong>：命名存入 · 改名 · 下载 · 打包 ZIP</li>
+        <li>字幕/纯画面在「更多设置」；图片仅本机处理</li>
         <li>按 <kbd>?</kbd> 再次打开本帮助</li>
       </ul>
       <div class="helpActions">
