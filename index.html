@@ -4,118 +4,159 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="九宫格字幕精准叠加器：拖入 3×3 宫格图，自由拖拽字幕框，宫格分镜替换/镜像/互换，导出 PNG 或纯画面。">
-  <meta name="theme-color" content="#126d5b">
-  <title>九宫格字幕精准叠加器 · vedio-design</title>
+  <meta name="theme-color" content="#007AFF">
+  <title>九宫格字幕 · vedio-design</title>
   <style>
+    /* —— iOS-inspired design system (Phase A) —— */
     :root {
-      --bg: #edf0f2;
-      --surface: #ffffff;
-      --surface-2: #f6f7f8;
-      --ink: #172033;
-      --muted: #667085;
-      --line: #d8dee7;
-      --primary: #126d5b;
-      --primary-2: #0d5447;
-      --soft: #e8f2ef;
-      --blue: #255fbd;
-      --red: #b42318;
-      --orange: #c45a18;
-      --radius: 12px;
-      --shadow: 0 16px 40px rgba(17, 37, 67, 0.10);
+      --bg: #f2f2f7;
+      --surface: rgba(255, 255, 255, 0.82);
+      --surface-solid: #ffffff;
+      --surface-2: #f2f2f7;
+      --ink: #1c1c1e;
+      --muted: #8e8e93;
+      --line: rgba(60, 60, 67, 0.12);
+      --primary: #007aff;
+      --primary-2: #0062cc;
+      --soft: rgba(0, 122, 255, 0.1);
+      --blue: #007aff;
+      --red: #ff3b30;
+      --orange: #ff9500;
+      --green: #34c759;
+      --radius: 16px;
+      --radius-sm: 12px;
+      --radius-lg: 20px;
+      --shadow: 0 8px 32px rgba(0, 0, 0, 0.06);
+      --shadow-soft: 0 2px 12px rgba(0, 0, 0, 0.04);
+      --blur: saturate(180%) blur(20px);
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+        "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
     }
     * { box-sizing: border-box; }
+    html { -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
       background: var(--bg);
       color: var(--ink);
-      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      font-family: var(--font);
+      font-feature-settings: "kern" 1;
+      -webkit-font-smoothing: antialiased;
+      letter-spacing: -0.01em;
     }
     .workspace {
       display: grid;
-      grid-template-columns: minmax(420px, 480px) minmax(520px, 1fr);
-      gap: 14px;
-      padding: 14px;
+      grid-template-columns: minmax(360px, 420px) minmax(0, 1fr);
+      gap: 12px;
+      padding: 12px;
       min-height: 100vh;
+      min-height: 100dvh;
     }
     .topbar {
       position: sticky;
       top: 0;
       z-index: 20;
       align-self: start;
-      max-height: calc(100vh - 28px);
+      max-height: calc(100vh - 24px);
+      max-height: calc(100dvh - 24px);
       overflow: auto;
       background: var(--surface);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
       border: 1px solid var(--line);
-      border-radius: 12px;
-      box-shadow: 0 16px 40px rgba(17, 37, 67, 0.10);
-      padding: 14px;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      scrollbar-width: thin;
     }
     .topMain {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 10px;
+      gap: 12px;
       align-items: stretch;
     }
     .brand {
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 4px;
+      gap: 6px;
       min-width: 0;
+      padding-bottom: 4px;
     }
-    h1 { margin: 0; font-size: 24px; line-height: 1.18; }
-    h2 { margin: 0 0 10px; font-size: 15px; color: #1e2a3a; }
-    p { margin: 0 0 10px; color: var(--muted); line-height: 1.55; font-size: 13px; }
-    label { display: block; margin: 10px 0 5px; font-weight: 700; font-size: 13px; }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.03em;
+    }
+    h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; color: var(--ink); letter-spacing: -0.02em; }
+    p { margin: 0 0 10px; color: var(--muted); line-height: 1.5; font-size: 13px; font-weight: 400; }
+    label { display: block; margin: 10px 0 6px; font-weight: 600; font-size: 12px; color: var(--muted); letter-spacing: 0.01em; }
     textarea, input, select {
       width: 100%;
       border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 10px 11px;
-      font: 14px/1.5 "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+      font: 15px/1.45 var(--font);
       color: var(--ink);
-      background: #fff;
+      background: var(--surface-solid);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    textarea:focus, input:focus, select:focus {
+      border-color: rgba(0, 122, 255, 0.45);
+      box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.15);
     }
     textarea { resize: vertical; min-height: 92px; }
     button {
       border: 0;
-      border-radius: 8px;
-      padding: 12px 14px;
-      min-height: 46px;
+      border-radius: 980px;
+      padding: 11px 16px;
+      min-height: 44px;
       background: var(--primary);
       color: #fff;
-      font-size: 14px;
-      font-weight: 700;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: var(--font);
       cursor: pointer;
       white-space: nowrap;
-      box-shadow: 0 1px 0 rgba(0,0,0,0.04);
+      letter-spacing: -0.01em;
+      transition: transform 0.12s ease, opacity 0.15s ease, filter 0.15s ease;
     }
-    button:hover { filter: brightness(0.98); }
+    button:hover { filter: brightness(1.05); }
+    button:active { transform: scale(0.97); opacity: 0.92; }
     button.primary { background: var(--primary); }
-    button.success { background: #0f766e; }
-    button.secondary { background: #edf1f6; color: #17324d; border: 1px solid #d3dae5; }
+    button.success { background: var(--green); }
+    button.secondary {
+      background: rgba(120, 120, 128, 0.12);
+      color: var(--ink);
+      border: none;
+    }
     button.warn { background: var(--red); }
     button.orange { background: var(--orange); }
-    button:active { transform: translateY(1px); }
     .dropzone {
       position: relative;
       display: grid;
       place-items: center;
-      min-height: 190px;
-      border: 2px dashed #8eb1a9;
-      border-radius: 8px;
-      background: #f3faf7;
+      min-height: 168px;
+      border: 1.5px dashed rgba(60, 60, 67, 0.22);
+      border-radius: var(--radius);
+      background: var(--surface-2);
       text-align: center;
-      padding: 18px;
+      padding: 20px 16px;
       cursor: pointer;
-      transition: 0.15s ease;
+      transition: 0.2s ease;
       user-select: none;
     }
-    .dropzone strong { display: block; font-size: 15px; margin-bottom: 3px; color: #0d5447; }
-    .dropzone span { display: block; font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .dropzone strong { display: block; font-size: 16px; font-weight: 600; margin-bottom: 4px; color: var(--ink); letter-spacing: -0.02em; }
+    .dropzone span { display: block; font-size: 13px; color: var(--muted); line-height: 1.45; }
     .dropzone.is-dragover,
-    .dropzone.is-paste-ready { border-color: var(--primary); background: #e8f8f1; transform: translateY(-1px); }
-    .dropzone.has-image { border-style: solid; background: #eef6f0; }
+    .dropzone.is-paste-ready {
+      border-color: var(--primary);
+      background: var(--soft);
+      box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.12);
+    }
+    .dropzone.has-image { border-style: solid; border-color: rgba(52, 199, 89, 0.45); background: rgba(52, 199, 89, 0.08); }
     .hidden-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
     .topActions,
     .quickGroup {
@@ -254,14 +295,16 @@
       grid-template-columns: 1fr;
     }
     .toggleBtn {
-      background: #fff;
-      color: #17324d;
-      border: 1px solid #cfd8e6;
+      background: rgba(120, 120, 128, 0.1);
+      color: var(--ink);
+      border: none;
+      font-weight: 600;
+      font-size: 13px;
+      min-height: 40px;
     }
     .toggleBtn.active {
       background: var(--primary);
       color: #fff;
-      border-color: var(--primary);
     }
     .hiddenToggle {
       position: absolute;
@@ -291,17 +334,18 @@
       gap: 8px;
     }
     .boxList button {
-      min-height: 42px;
+      min-height: 40px;
       padding: 8px 0;
-      background: #fff;
-      color: #17324d;
-      border: 1px solid #ccd5e1;
+      background: rgba(120, 120, 128, 0.1);
+      color: var(--ink);
+      border: none;
       font-size: 15px;
+      font-weight: 600;
+      border-radius: 10px;
     }
     .boxList button.active {
       background: var(--primary);
       color: #fff;
-      border-color: var(--primary);
     }
     .layout {
       display: block;
@@ -310,47 +354,50 @@
     .sidePanel,
     .previewWrap {
       background: var(--surface);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
       border: 1px solid var(--line);
-      border-radius: 8px;
-      box-shadow: 0 8px 22px rgba(17, 37, 67, 0.06);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
     }
     .comparePreviewArea {
       display: grid;
-      grid-template-columns: repeat(2, minmax(260px, 430px));
+      grid-template-columns: repeat(2, minmax(240px, 1fr));
       justify-content: center;
       align-items: start;
-      gap: 16px;
-      padding: 16px;
+      gap: 12px;
+      padding: 14px;
       width: 100%;
-      border-bottom: 1px solid #e5e9f0;
-      background: linear-gradient(180deg, #f8fafc 0%, #edf2f7 100%);
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-2);
     }
     .comparePreviewCard {
       width: 100%;
-      min-height: 430px;
-      border: 1px solid #d6deeb;
-      border-radius: 14px;
-      background: #fff;
+      min-height: 380px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface-solid);
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      box-shadow: 0 14px 30px rgba(17,37,67,0.08);
+      box-shadow: var(--shadow-soft);
     }
     .comparePreviewTitle {
-      padding: 11px 14px;
-      background: #17324d;
+      padding: 12px 14px;
+      background: rgba(28, 28, 30, 0.92);
       color: #fff;
-      font-weight: 900;
-      font-size: 15px;
-      border-bottom: 1px solid #d6deeb;
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+      border-bottom: none;
       display: flex;
       justify-content: space-between;
       gap: 8px;
     }
     .comparePreviewTitle span {
-      color: rgba(255,255,255,0.72);
+      color: rgba(255,255,255,0.55);
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 500;
     }
     .comparePreviewBody {
       position: relative;
@@ -414,31 +461,39 @@
         inset 0 0 18px rgba(0,212,255,0.32);
       z-index: 49;
     }
+    /* A4 — iOS style bottom toast */
     .actionToast {
       position: fixed;
-      right: 24px;
-      top: 24px;
+      left: 50%;
+      bottom: max(28px, env(safe-area-inset-bottom, 0px) + 16px);
+      top: auto;
+      right: auto;
       z-index: 9999;
-      min-width: 220px;
+      min-width: 160px;
       max-width: min(420px, calc(100vw - 48px));
-      padding: 12px 16px;
-      border-radius: 12px;
-      background: rgba(23, 50, 77, 0.96);
+      padding: 12px 18px;
+      border-radius: 980px;
+      background: rgba(28, 28, 30, 0.92);
+      backdrop-filter: saturate(180%) blur(16px);
+      -webkit-backdrop-filter: saturate(180%) blur(16px);
       color: #fff;
-      font-size: 15px;
-      font-weight: 900;
-      box-shadow: 0 14px 34px rgba(17, 37, 67, 0.24);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      text-align: center;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
       opacity: 0;
-      transform: translateY(-10px);
+      transform: translate(-50%, 12px);
       pointer-events: none;
-      transition: opacity 0.18s ease, transform 0.18s ease;
+      transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .actionToast.show {
       opacity: 1;
-      transform: translateY(0);
+      transform: translate(-50%, 0);
     }
-    .actionToast.success { background: rgba(16, 126, 104, 0.96); }
-    .actionToast.warn { background: rgba(194, 88, 23, 0.96); }
+    .actionToast.success { background: rgba(52, 199, 89, 0.95); }
+    .actionToast.warn { background: rgba(255, 149, 0, 0.95); }
+    .actionToast.info { background: rgba(28, 28, 30, 0.92); }
     .sidePanel {
       max-height: none;
       overflow: auto;
@@ -486,17 +541,20 @@
       justify-content: space-between;
       gap: 10px;
       width: 100%;
-      padding: 10px 12px;
+      padding: 14px 16px;
       border-bottom: 1px solid var(--line);
-      background: #fbfcfd;
+      background: rgba(255,255,255,0.65);
       font-size: 13px;
     }
     .previewHeader strong {
-      font-size: 15px;
+      font-size: 16px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
     }
     .previewHeader span {
       color: var(--muted);
-      font-size: 13px;
+      font-size: 12px;
+      font-weight: 500;
     }
     .canvasScroller {
       width: 100%;
@@ -516,14 +574,14 @@
       min-height: calc(100vh - 96px);
     }
     canvas {
-      width: 700px;
+      width: min(700px, 100%);
       height: auto;
       background: #fff;
-      border: 1px solid #b9c3d0;
-      border-radius: 8px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
       cursor: default;
       flex: 0 0 auto;
-      box-shadow: 0 12px 30px rgba(17, 37, 67, 0.18);
+      box-shadow: var(--shadow);
     }
     canvas.is-hit-move { cursor: grab; }
     canvas.is-dragging { cursor: grabbing; }
@@ -625,21 +683,186 @@
       display: inline-block;
       margin-top: 4px;
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 600;
       color: var(--primary);
       background: var(--soft);
       border-radius: 999px;
-      padding: 2px 8px;
+      padding: 3px 9px;
+      letter-spacing: 0;
+    }
+    /* A1 — iOS style step guide */
+    .onboard {
+      display: none;
+      margin: 0 0 12px;
+      padding: 12px;
+      border-radius: var(--radius);
+      background: var(--soft);
+      border: 1px solid rgba(0, 122, 255, 0.14);
+    }
+    .onboard.open { display: block; }
+    .onboard-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .onboard-head strong {
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+    .onboard-dismiss {
+      min-height: 28px;
+      padding: 4px 10px;
+      font-size: 12px;
+      background: transparent;
+      color: var(--primary);
+      box-shadow: none;
+    }
+    .onboard-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .onboard-step {
+      padding: 10px 8px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.75);
+      text-align: center;
+    }
+    .onboard-step .n {
+      display: inline-grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .onboard-step .t {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+    .onboard-step .d {
+      display: block;
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+    /* A5 empty canvas */
+    .canvasEmpty {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 280px;
+      width: min(700px, 100%);
+      margin: 0 auto;
+      padding: 32px 20px;
+      border-radius: var(--radius-lg);
+      border: 1.5px dashed rgba(60, 60, 67, 0.18);
+      background: rgba(255,255,255,0.55);
+      color: var(--muted);
+      text-align: center;
+    }
+    .canvasEmpty.show { display: flex; }
+    .canvasEmpty .icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--soft);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      font-size: 26px;
+      margin-bottom: 4px;
+    }
+    .canvasEmpty strong {
+      font-size: 17px;
+      font-weight: 650;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+    .canvasEmpty span { font-size: 13px; line-height: 1.45; max-width: 280px; }
+    body.has-base-image .canvasEmpty { display: none !important; }
+    body:not(.has-base-image) #canvas { display: none; }
+    .exportRow {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .quickBlock {
+      border: 1px solid var(--line) !important;
+      border-radius: var(--radius-sm) !important;
+      background: rgba(242, 242, 247, 0.65) !important;
+      padding: 12px !important;
+    }
+    .quickTitle {
+      color: var(--muted) !important;
+      font-size: 11px !important;
+      font-weight: 650 !important;
+      letter-spacing: 0.04em !important;
+      text-transform: uppercase;
+    }
+    .sidePanel {
+      margin-top: 12px;
+      padding: 14px !important;
+    }
+    .controlBlock {
+      border-bottom-color: var(--line) !important;
+    }
+    .sectionHead span:first-child {
+      font-weight: 650 !important;
+      letter-spacing: -0.02em;
+    }
+    .cellPreviewName {
+      background: rgba(28, 28, 30, 0.9) !important;
+      border-radius: 10px !important;
+      font-weight: 650 !important;
+    }
+    .miniDropzone {
+      border-radius: var(--radius-sm) !important;
+      border-color: rgba(60, 60, 67, 0.18) !important;
+    }
+    .helpFab {
+      background: rgba(28, 28, 30, 0.88) !important;
+      backdrop-filter: blur(12px);
+    }
+    @media (max-width: 900px) {
+      .onboard-steps { grid-template-columns: 1fr; }
+      .exportRow { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <main class="workspace">
     <header class="topbar">
+      <div id="onboard" class="onboard open" role="region" aria-label="快速开始">
+        <div class="onboard-head">
+          <strong>3 步开始</strong>
+          <button type="button" class="onboard-dismiss" id="onboardDismiss">关闭</button>
+        </div>
+        <div class="onboard-steps">
+          <div class="onboard-step"><span class="n">1</span><span class="t">上传九宫格</span><span class="d">拖入或 Ctrl+V</span></div>
+          <div class="onboard-step"><span class="n">2</span><span class="t">生成字幕</span><span class="d">粘贴脚本后点生成</span></div>
+          <div class="onboard-step"><span class="n">3</span><span class="t">导出 PNG</span><span class="d">可设倍率与文件名</span></div>
+        </div>
+      </div>
       <div class="topMain">
         <div class="brand">
-          <h1>九宫格字幕精准叠加器</h1>
-          <p>打开就先调图：拖图、调框、遮字、导出都放在顶部。<span class="versionTag">vedio-design v1.1</span></p>
+          <h1>九宫格字幕</h1>
+          <p>拖图 · 调框 · 分镜替换 · 导出。<span class="versionTag">v1.2 · iOS</span></p>
         </div>
 
         <div id="dropzone" class="dropzone">
@@ -653,8 +876,22 @@
         <div class="topActions">
           <button id="pasteImageBtn" class="orange" type="button">粘贴图片</button>
           <button id="splitBtn" class="primary">生成字幕</button>
-          <button id="cropGridBtn" class="secondary" type="button">导出纯画面</button>
-          <button id="downloadBtn" class="success">导出PNG</button>
+          <button id="cropGridBtn" class="secondary" type="button">纯画面</button>
+          <button id="downloadBtn" class="success">导出 PNG</button>
+        </div>
+        <div class="exportRow" id="exportSettings">
+          <div>
+            <label for="exportScale">导出倍率</label>
+            <select id="exportScale">
+              <option value="1" selected>1× 原图</option>
+              <option value="2">2× 高清</option>
+              <option value="3">3× 超清</option>
+            </select>
+          </div>
+          <div>
+            <label for="exportPrefix">文件名前缀</label>
+            <input id="exportPrefix" type="text" value="九宫格" maxlength="40" placeholder="导出文件名前缀">
+          </div>
         </div>
       </div>
 
@@ -818,6 +1055,11 @@
           </div>
         </div>
         <div id="canvasScroller" class="canvasScroller">
+          <div id="canvasEmpty" class="canvasEmpty show" aria-hidden="false">
+            <div class="icon" aria-hidden="true">⊞</div>
+            <strong>还没有九宫格图</strong>
+            <span>把 3×3 合成图拖到左侧，或点选文件 / Ctrl+V 粘贴。上传后可在这里拖动字幕框。</span>
+          </div>
           <canvas id="canvas" width="1080" height="1920"></canvas>
         </div>
       </section>
@@ -940,11 +1182,26 @@
       if (!actionToast) return;
       clearTimeout(actionToastTimer);
       actionToast.textContent = message;
-      actionToast.className = `actionToast ${type}`;
+      const kind = type === "success" || type === "warn" || type === "info" ? type : "info";
+      actionToast.className = `actionToast ${kind}`;
       requestAnimationFrame(() => actionToast.classList.add("show"));
       actionToastTimer = setTimeout(() => {
         actionToast.classList.remove("show");
-      }, 1700);
+      }, 2000);
+    }
+
+    /** Unified history order so Ctrl+Z undoes image OR subtitle in sequence */
+    let historyOrder = [];
+    function trackHistory(kind) {
+      historyOrder.push(kind);
+      if (historyOrder.length > 100) historyOrder.shift();
+    }
+    function popHistoryPrefer(prefer) {
+      if (!historyOrder.length) return prefer || null;
+      const last = historyOrder[historyOrder.length - 1];
+      if (!prefer || last === prefer) return historyOrder.pop();
+      // fall back: pop last available matching stack
+      return historyOrder.pop();
     }
 
     function flashPreviewBody(type) {
@@ -983,30 +1240,52 @@
     function pushUndoState() {
       undoStack.push(currentSubtitleSnapshot());
       limitHistoryStack(undoStack, 80);
+      trackHistory("subtitle");
       redoStack = [];
       imageRedoStack = [];
     }
 
     function undoLastChange() {
-      const imagePrevious = imageUndoStack.pop();
-      if (imagePrevious) {
-        const current = currentImageSnapshot(imagePrevious.kind);
-        if (current) {
-          imageRedoStack.push(current);
-          limitHistoryStack(imageRedoStack, 50);
+      // A3: respect last action type when both stacks have items
+      let prefer = historyOrder.length ? historyOrder[historyOrder.length - 1] : null;
+      if (prefer === "image" || (!prefer && imageUndoStack.length)) {
+        if (prefer === "image") historyOrder.pop();
+        else if (historyOrder.length) historyOrder.pop();
+        const imagePrevious = imageUndoStack.pop();
+        if (imagePrevious) {
+          const current = currentImageSnapshot(imagePrevious.kind);
+          if (current) {
+            imageRedoStack.push(current);
+            limitHistoryStack(imageRedoStack, 50);
+          }
+          restoreBaseImageFromUndo(imagePrevious, "undo");
+          showActionToast("已撤回", "warn");
+          return;
         }
-        restoreBaseImageFromUndo(imagePrevious, "undo");
-        return;
       }
       const previous = undoStack.pop();
       if (!previous) {
+        // try image stack if subtitle empty
+        const imagePrevious = imageUndoStack.pop();
+        if (imagePrevious) {
+          if (historyOrder.length) historyOrder.pop();
+          const current = currentImageSnapshot(imagePrevious.kind);
+          if (current) {
+            imageRedoStack.push(current);
+            limitHistoryStack(imageRedoStack, 50);
+          }
+          restoreBaseImageFromUndo(imagePrevious, "undo");
+          showActionToast("已撤回", "warn");
+          return;
+        }
         showActionToast("没有可撤回的操作", "warn");
         return;
       }
+      if (historyOrder.length && historyOrder[historyOrder.length - 1] === "subtitle") historyOrder.pop();
       redoStack.push(currentSubtitleSnapshot());
       limitHistoryStack(redoStack, 80);
       restoreSubtitleSnapshot(previous);
-      showActionToast("已撤回上一步字幕操作", "warn");
+      showActionToast("已撤回", "warn");
     }
 
     function redoLastChange() {
@@ -1016,19 +1295,22 @@
         if (current) {
           imageUndoStack.push(current);
           limitHistoryStack(imageUndoStack, 50);
+          trackHistory("image");
         }
         restoreBaseImageFromUndo(imageNext, "redo");
+        showActionToast("已重做", "success");
         return;
       }
       const next = redoStack.pop();
       if (!next) {
-        showActionToast("没有可返回的操作", "warn");
+        showActionToast("没有可重做的操作", "warn");
         return;
       }
       undoStack.push(currentSubtitleSnapshot());
       limitHistoryStack(undoStack, 80);
+      trackHistory("subtitle");
       restoreSubtitleSnapshot(next);
-      showActionToast("已返回到撤回前的字幕状态", "success");
+      showActionToast("已重做", "success");
     }
 
     function imageToDataUrl(image) {
@@ -1064,6 +1346,7 @@
       if (!snapshot) return;
       imageUndoStack.push(snapshot);
       limitHistoryStack(imageUndoStack, 50);
+      trackHistory("image");
       redoStack = [];
       imageRedoStack = [];
     }
@@ -1099,6 +1382,7 @@
         targetDropText.innerHTML = `${isRedo ? "已返回上一步" : "已撤回上一次操作"}<br>较完美成品1已恢复`;
         cellPatchHint.textContent = isRedo ? "已返回到撤回前的左图分镜状态。" : "已用 Ctrl+Z 撤回左图上一次分镜操作。";
         internalSwapSelection.target = [];
+        syncBaseImageUi();
         render();
         updateCellGlow("target");
         showActionToast(isRedo ? "已返回左图分镜状态" : "已撤回左图分镜操作", isRedo ? "success" : "warn");
@@ -1835,6 +2119,15 @@
       reader.readAsDataURL(file);
     }
 
+    function syncBaseImageUi() {
+      document.body.classList.toggle("has-base-image", !!baseImage);
+      const empty = document.getElementById("canvasEmpty");
+      if (empty) {
+        empty.classList.toggle("show", !baseImage);
+        empty.setAttribute("aria-hidden", baseImage ? "true" : "false");
+      }
+    }
+
     function handleImageFile(file) {
       readImageFile(file, img => {
           baseImage = img;
@@ -1853,6 +2146,8 @@
           flashDropHint("图片已放入。默认不生成字幕框，需要时请点“添加框”或“重置3x3”。");
           showActionToast("较完美成品1已载入", "success");
           clearSubtitleBoxes();
+          syncBaseImageUi();
+          render();
       });
     }
 
@@ -2228,37 +2523,78 @@
     window.addEventListener("mouseup", () => {
       if (!dragState) return;
       if (stateSignature() !== dragState.beforeSignature) {
+        // A3: use same push path as other subtitle edits
         undoStack.push({
           boxes: cloneBoxes(dragState.beforeBoxes),
           selection: dragState.beforeSelection
         });
-        if (undoStack.length > 80) undoStack.shift();
+        limitHistoryStack(undoStack, 80);
+        trackHistory("subtitle");
+        redoStack = [];
+        imageRedoStack = [];
       }
       dragState = null;
       setCanvasCursor(null);
     });
 
+    function getExportScale() {
+      const el = document.getElementById("exportScale");
+      const n = Number(el && el.value) || 1;
+      return Math.max(1, Math.min(3, n));
+    }
+    function getExportPrefix() {
+      const el = document.getElementById("exportPrefix");
+      const raw = (el && el.value ? el.value : "九宫格").trim() || "九宫格";
+      return raw.replace(/[\\/:*?"<>|]+/g, "_").slice(0, 40);
+    }
+    function scaleCanvas(source, scale) {
+      if (scale === 1) return source;
+      const out = document.createElement("canvas");
+      out.width = Math.round(source.width * scale);
+      out.height = Math.round(source.height * scale);
+      const ctx = out.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(source, 0, 0, out.width, out.height);
+      return out;
+    }
+    function stampFilename(base, ext) {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
+      return `${getExportPrefix()}_${base}_${stamp}.${ext}`;
+    }
+
     document.getElementById("splitBtn").addEventListener("click", fillLinesFromScript);
     document.getElementById("clearBtn").addEventListener("click", () => { linesInput.value = ""; render(); });
     document.getElementById("downloadBtn").addEventListener("click", () => {
+      if (!baseImage) {
+        showActionToast("请先上传九宫格图", "warn");
+        return;
+      }
       const exportCanvas = document.createElement("canvas");
       render(exportCanvas, false);
+      const scaled = scaleCanvas(exportCanvas, getExportScale());
       const a = document.createElement("a");
-      a.download = "九宫格字幕自由调整版.png";
-      a.href = exportCanvas.toDataURL("image/png");
+      a.download = stampFilename("字幕", "png");
+      a.href = scaled.toDataURL("image/png");
       a.click();
       render();
+      showActionToast(`已导出 ${getExportScale()}× PNG`, "success");
     });
     document.getElementById("cropGridBtn").addEventListener("click", () => {
       const exportCanvas = document.createElement("canvas");
       if (!renderPurePictureGrid(exportCanvas)) {
         flashDropHint("请先放入图片，并用白框盖住要剪掉的标题/文字栏");
+        showActionToast("请先放图并用框盖住文字栏", "warn");
         return;
       }
+      const scaled = scaleCanvas(exportCanvas, getExportScale());
       const a = document.createElement("a");
-      a.download = "九宫格纯画面拼接版.png";
-      a.href = exportCanvas.toDataURL("image/png");
+      a.download = stampFilename("纯画面", "png");
+      a.href = scaled.toDataURL("image/png");
       a.click();
+      showActionToast(`已导出纯画面 ${getExportScale()}×`, "success");
     });
     togglePanelBtn.addEventListener("click", () => {
       document.body.classList.toggle("sidebar-collapsed");
@@ -2395,8 +2731,10 @@
     syncToggleButtons();
     clearSubtitleBoxes();
 
-    /* —— v1.1: settings persistence + help —— */
+    /* —— v1.2: prefs + onboard + export settings —— */
     const LS_KEY = "vedio-design-subtitle-tool-v1";
+    const exportScaleEl = document.getElementById("exportScale");
+    const exportPrefixEl = document.getElementById("exportPrefix");
     function savePrefs() {
       try {
         const data = {
@@ -2404,6 +2742,8 @@
           fontSize: fontSizeInput.value,
           panelOpacity: panelOpacityInput.value,
           exportMode: exportModeInput.value,
+          exportScale: exportScaleEl ? exportScaleEl.value : "1",
+          exportPrefix: exportPrefixEl ? exportPrefixEl.value : "九宫格",
           showTime: !!showTimeInput.checked,
           drawPanel: !!drawPanelInput.checked,
           maskOnly: !!maskOnlyInput.checked,
@@ -2422,6 +2762,8 @@
         if (data.fontSize != null) fontSizeInput.value = data.fontSize;
         if (data.panelOpacity != null) panelOpacityInput.value = data.panelOpacity;
         if (data.exportMode != null) exportModeInput.value = data.exportMode;
+        if (exportScaleEl && data.exportScale != null) exportScaleEl.value = data.exportScale;
+        if (exportPrefixEl && data.exportPrefix != null) exportPrefixEl.value = data.exportPrefix;
         if (typeof data.showTime === "boolean") showTimeInput.checked = data.showTime;
         if (typeof data.drawPanel === "boolean") drawPanelInput.checked = data.drawPanel;
         if (typeof data.maskOnly === "boolean") maskOnlyInput.checked = data.maskOnly;
@@ -2431,16 +2773,32 @@
         render();
       } catch (_) { /* ignore */ }
     }
-    [scriptInput, fontSizeInput, panelOpacityInput, exportModeInput, showTimeInput, drawPanelInput, maskOnlyInput, textStrokeInput, showEditGuidesInput].forEach(el => {
+    [scriptInput, fontSizeInput, panelOpacityInput, exportModeInput, showTimeInput, drawPanelInput, maskOnlyInput, textStrokeInput, showEditGuidesInput, exportScaleEl, exportPrefixEl].filter(Boolean).forEach(el => {
       el.addEventListener("change", savePrefs);
       el.addEventListener("input", () => {
-        if (el === scriptInput || el === fontSizeInput || el === panelOpacityInput) {
+        if (el === scriptInput || el === fontSizeInput || el === panelOpacityInput || el === exportPrefixEl) {
           window.clearTimeout(el._saveT);
           el._saveT = window.setTimeout(savePrefs, 400);
         }
       });
     });
     loadPrefs();
+    syncBaseImageUi();
+
+    // A1 onboard dismiss
+    const onboard = document.getElementById("onboard");
+    const onboardDismiss = document.getElementById("onboardDismiss");
+    try {
+      if (localStorage.getItem("vedio-design-onboard-dismissed") === "1" && onboard) {
+        onboard.classList.remove("open");
+      }
+    } catch (_) { /* ignore */ }
+    if (onboardDismiss && onboard) {
+      onboardDismiss.addEventListener("click", () => {
+        onboard.classList.remove("open");
+        try { localStorage.setItem("vedio-design-onboard-dismissed", "1"); } catch (_) {}
+      });
+    }
 
     const helpFab = document.getElementById("helpFab");
     const helpModal = document.getElementById("helpModal");
