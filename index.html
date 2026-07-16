@@ -446,23 +446,88 @@
       display: none;
       position: fixed;
       pointer-events: none;
-      border: 4px solid #ffcc00;
-      border-radius: 10px;
+      box-sizing: border-box;
+      border: 3px solid #ffcc00;
+      border-radius: 8px;
+      background: rgba(255, 204, 0, 0.18);
       box-shadow:
-        0 0 0 3px rgba(255,255,255,0.95),
-        0 0 24px 10px rgba(255,204,0,0.76),
-        inset 0 0 18px rgba(255,204,0,0.35);
+        0 0 0 2px rgba(255,255,255,0.95),
+        0 0 18px 6px rgba(255,204,0,0.55);
       z-index: 50;
+      align-items: center;
+      justify-content: center;
     }
-    .cellSelectGlow.is-visible { display: block; }
+    .cellSelectGlow.is-visible { display: flex; }
+    .cellSelectGlow .cellNo {
+      min-width: 36px;
+      height: 36px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: rgba(28, 28, 30, 0.88);
+      color: #ffcc00;
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 36px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
     .cellSelectGlow.swapCellGlow {
       border-color: #00d4ff;
+      background: rgba(0, 212, 255, 0.16);
       box-shadow:
-        0 0 0 3px rgba(255,255,255,0.95),
-        0 0 24px 10px rgba(0,212,255,0.62),
-        inset 0 0 18px rgba(0,212,255,0.32);
+        0 0 0 2px rgba(255,255,255,0.95),
+        0 0 18px 6px rgba(0,212,255,0.5);
       z-index: 49;
     }
+    .cellSelectGlow.swapCellGlow .cellNo {
+      color: #00d4ff;
+    }
+    .previewGridLines {
+      display: none;
+      position: fixed;
+      pointer-events: none;
+      z-index: 47;
+      box-sizing: border-box;
+      border: 1px solid rgba(255, 204, 0, 0.55);
+      background-image:
+        linear-gradient(to right, rgba(255,204,0,0.55) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,204,0,0.55) 1px, transparent 1px);
+      background-origin: border-box;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.35);
+    }
+    .previewGridLines.is-visible { display: block; }
+    .cellPickBadge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(28,28,30,0.9);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .cellPickBadge em {
+      font-style: normal;
+      color: #ffcc00;
+      font-weight: 800;
+    }
+    .subtitlesMasterBtn {
+      min-width: 0;
+    }
+    .subtitlesMasterBtn.is-off {
+      background: rgba(142, 142, 147, 0.2) !important;
+      color: var(--muted) !important;
+      border-color: rgba(60,60,67,0.18) !important;
+    }
+    .subtitlesMasterBtn.is-on {
+      background: rgba(0, 122, 255, 0.14) !important;
+      color: var(--primary) !important;
+      border: 1px solid rgba(0, 122, 255, 0.35) !important;
+    }
+    body.subtitles-off .subtitleOnly { opacity: 0.45; pointer-events: none; }
+    body.subtitles-off #canvas { cursor: default; }
     /* A4 — iOS style bottom toast */
     .actionToast {
       position: fixed;
@@ -1008,10 +1073,12 @@
 
         <div class="topActions">
           <button id="pasteImageBtn" class="orange" type="button">粘贴图片</button>
+          <button id="subtitlesMasterBtn" class="subtitlesMasterBtn is-on" type="button" title="一键开关字幕叠层">字幕：开</button>
           <button id="splitBtn" class="primary">生成字幕</button>
           <button id="cropGridBtn" class="secondary" type="button">纯画面</button>
           <button id="downloadBtn" class="success">导出 PNG</button>
         </div>
+        <input id="subtitlesEnabled" class="hiddenToggle" type="checkbox" checked>
         <div class="shareBar">
           <button id="demoBtn" class="primary" type="button">一键试用示例</button>
           <button id="jimengPresetBtn" class="secondary" type="button">即梦预设</button>
@@ -1164,7 +1231,8 @@
             <button id="undoLastChangeBtn" class="secondary" type="button">撤回</button>
             <button id="redoLastChangeBtn" class="secondary" type="button">返回上一步</button>
           </div>
-          <div class="cellPatchHint" id="cellPatchHint">用法：点左图选目标格，点右图选素材格，按 Enter 或点“应用到当前图”生效；同一张图里连续点两个分镜，再点“左图内互换/右图内互换”可调换位置；“镜像当前格”只翻转选中的单格；Ctrl+Z 撤回，Ctrl+Y 返回上一步。</div>
+          <div class="cellPickBadge" id="cellPickBadge">目标 <em id="badgeTargetCell">1</em> · 素材 <em id="badgeDonorCell">1</em></div>
+          <div class="cellPatchHint" id="cellPatchHint">用法：点预览图选格（有黄框+格号）。左=目标、右=素材 → 预览覆盖 / 应用 / 镜像 / 互换。连续点两格可互换。Ctrl+Z 撤回。</div>
         </div>
 
         <div class="quickBlock">
@@ -1173,23 +1241,23 @@
         </div>
       </div>
       <aside class="sidePanel">
-        <section class="controlBlock">
+        <section class="controlBlock subtitleOnly">
           <div class="sectionHead"><span>脚本</span><span>换行优先 · 三排</span></div>
           <textarea id="scriptInput" placeholder="推荐按三排写，每行一段（换行优先拆句）：&#10;上排：先说结论&#10;中排：补充原因&#10;下排：行动号召&#10;&#10;也可整段粘贴，按字数均分到三行。"></textarea>
           <div class="stackButtons" style="margin-top:10px;">
             <button id="splitSideBtn" class="primary" type="button">生成字幕</button>
             <button id="clearBtn" class="secondary" type="button">清空字幕</button>
           </div>
-          <p class="mini" style="margin-top:8px;">有图 + 脚本时点生成；勾选「贴图后自动生成」则换图即生成。</p>
+          <p class="mini" style="margin-top:8px;">顶部「字幕：开/关」可一键隐藏叠层。关字幕时只做分镜改图更清爽。</p>
         </section>
 
-        <section class="controlBlock">
+        <section class="controlBlock subtitleOnly">
           <div class="sectionHead"><span>字幕内容</span><span>每行对应一框</span></div>
           <p>九宫格默认 3 行（上/中/下排各一条）。可写「00:00.0-00:01.6 | 字幕」。</p>
           <textarea id="linesInput" style="min-height: 168px;" placeholder="00:00.0-00:01.6 | 上排字幕&#10;00:01.6-00:03.2 | 中排字幕&#10;00:03.2-00:04.8 | 下排字幕"></textarea>
         </section>
 
-        <section class="controlBlock">
+        <section class="controlBlock subtitleOnly">
           <div class="sectionHead"><span>当前字幕框位置</span><span>最小宽高 1%</span></div>
           <div class="grid4">
             <div><label for="boxX">X%</label><input id="boxX" type="number" step="0.1"></div>
@@ -1228,23 +1296,25 @@
     <section class="layout">
       <section class="previewWrap">
         <div class="previewHeader">
-          <strong>预览区</strong>
-          <span>打开页面先调这里：拖字幕框移动，拖右下角缩放</span>
+          <strong>预览区 · 点格改图</strong>
+          <span id="previewHeaderHint">点左/右图选格（黄框=当前选中，青框=互换候选）；下方画布叠字幕可开关</span>
         </div>
         <div class="comparePreviewArea">
           <div class="comparePreviewCard">
-            <div class="comparePreviewTitle">较完美成品1 <span>左：目标图</span></div>
+            <div class="comparePreviewTitle">较完美成品1 <span>左：目标 · 点格选择</span></div>
             <div id="bigTargetPreviewBody" class="comparePreviewBody">
               <img id="bigTargetPreviewImg" alt="">
-              <div id="targetCellGlow" class="cellSelectGlow"></div>
+              <div id="targetGridLines" class="previewGridLines" aria-hidden="true"></div>
+              <div id="targetCellGlow" class="cellSelectGlow"><span class="cellNo">1</span></div>
               <div class="compareEmpty">还没有放入较完美成品1<br>点左侧“较完美成品1”后 Ctrl+V 粘贴</div>
             </div>
           </div>
           <div class="comparePreviewCard">
-            <div class="comparePreviewTitle">要替换素材2 <span>右：素材图</span></div>
+            <div class="comparePreviewTitle">要替换素材2 <span>右：素材 · 点格选择</span></div>
             <div id="bigDonorPreviewBody" class="comparePreviewBody">
               <img id="bigDonorPreviewImg" alt="">
-              <div id="donorCellGlow" class="cellSelectGlow"></div>
+              <div id="donorGridLines" class="previewGridLines" aria-hidden="true"></div>
+              <div id="donorCellGlow" class="cellSelectGlow"><span class="cellNo">1</span></div>
               <div class="compareEmpty">还没有放入要替换素材2<br>点左侧“要替换素材2”后 Ctrl+V 粘贴</div>
             </div>
           </div>
@@ -1290,6 +1360,8 @@
     const maskOnlyInput = document.getElementById("maskOnly");
     const textStrokeInput = document.getElementById("textStroke");
     const showEditGuidesInput = document.getElementById("showEditGuides");
+    const subtitlesEnabledInput = document.getElementById("subtitlesEnabled");
+    const subtitlesMasterBtn = document.getElementById("subtitlesMasterBtn");
     const multiSelectInput = document.getElementById("multiSelect");
     const editRowInput = document.getElementById("editRow");
     const editColumnInput = document.getElementById("editColumn");
@@ -1964,70 +2036,140 @@
       return [outputW, outputH];
     }
 
+    /** 画布上图片的 contain 布局（避免 cover 裁切导致宫格错位） */
+    function getImageLayout(image, w, h) {
+      if (!image) return { x: 0, y: 0, w, h };
+      const iw = image.naturalWidth || image.width || w;
+      const ih = image.naturalHeight || image.height || h;
+      if (!iw || !ih) return { x: 0, y: 0, w, h };
+      const scale = Math.min(w / iw, h / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      return { x: (w - dw) / 2, y: (h - dh) / 2, w: dw, h: dh };
+    }
+
+    /**
+     * 预览 img 在 object-fit:contain 下真实画面区域（相对视口）。
+     * 选格/高亮必须用这块区域，不能用整个 img 盒子。
+     */
+    function getContainedImageMetrics(img) {
+      const rect = img.getBoundingClientRect();
+      const nw = img.naturalWidth || 0;
+      const nh = img.naturalHeight || 0;
+      if (!rect.width || !rect.height) {
+        return { ok: false, rect, contentLeft: 0, contentTop: 0, contentWidth: 0, contentHeight: 0 };
+      }
+      if (!nw || !nh) {
+        return {
+          ok: true,
+          rect,
+          contentLeft: 0,
+          contentTop: 0,
+          contentWidth: rect.width,
+          contentHeight: rect.height
+        };
+      }
+      const scale = Math.min(rect.width / nw, rect.height / nh);
+      const contentWidth = nw * scale;
+      const contentHeight = nh * scale;
+      const contentLeft = (rect.width - contentWidth) / 2;
+      const contentTop = (rect.height - contentHeight) / 2;
+      return { ok: true, rect, contentLeft, contentTop, contentWidth, contentHeight };
+    }
+
     function drawImageCover(context, image, w, h) {
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, w, h);
       if (!image) {
-        context.fillStyle = "#f9fafb";
-        context.fillRect(0, 0, w, h);
         context.strokeStyle = "#ccd6e3";
         context.lineWidth = 2;
         context.strokeRect(0, 0, w, h);
         context.fillStyle = "#8a95a6";
         context.font = `${Math.max(18, 28 * w / 1080)}px "Microsoft YaHei", Arial`;
         context.textAlign = "center";
-        context.fillText("拖入九宫格图片后开始调整字幕框", w / 2, h / 2);
+        context.fillText("拖入九宫格图片后开始调整", w / 2, h / 2);
         return;
       }
-      const scale = Math.max(w / image.width, h / image.height);
-      const iw = image.width * scale;
-      const ih = image.height * scale;
-      context.drawImage(image, (w - iw) / 2, (h - ih) / 2, iw, ih);
+      const L = getImageLayout(image, w, h);
+      const iw = image.naturalWidth || image.width;
+      const ih = image.naturalHeight || image.height;
+      context.drawImage(image, 0, 0, iw, ih, L.x, L.y, L.w, L.h);
     }
 
-    function gridCellRect(index, w, h) {
+    function gridCellRect(index, w, h, image = baseImage) {
       const max = Math.max(0, gridCount() - 1);
       const safeIndex = Math.max(0, Math.min(max, Number(index) || 0));
       const col = safeIndex % gridCols;
       const row = Math.floor(safeIndex / gridCols);
-      const cellW = w / gridCols;
-      const cellH = h / gridRows;
+      // 相对整图布局区域划格（与 contain 绘制一致）
+      const L = image ? getImageLayout(image, w, h) : { x: 0, y: 0, w, h };
+      const cellW = L.w / gridCols;
+      const cellH = L.h / gridRows;
       return {
-        x: Math.round(col * cellW),
-        y: Math.round(row * cellH),
-        w: Math.round((col + 1) * cellW) - Math.round(col * cellW),
-        h: Math.round((row + 1) * cellH) - Math.round(row * cellH)
+        x: Math.round(L.x + col * cellW),
+        y: Math.round(L.y + row * cellH),
+        w: Math.round(L.x + (col + 1) * cellW) - Math.round(L.x + col * cellW),
+        h: Math.round(L.y + (row + 1) * cellH) - Math.round(L.y + row * cellH)
       };
+    }
+
+    function syncCellPickBadge() {
+      const t = document.getElementById("badgeTargetCell");
+      const d = document.getElementById("badgeDonorCell");
+      if (t) t.textContent = String(Number(targetCellInput.value) + 1);
+      if (d) d.textContent = String(Number(donorCellInput.value) + 1);
+    }
+
+    function positionPreviewGridLines(img, overlayEl) {
+      if (!overlayEl) return;
+      if (!img || !img.src || !img.naturalWidth) {
+        overlayEl.classList.remove("is-visible");
+        return;
+      }
+      const m = getContainedImageMetrics(img);
+      if (!m.ok || m.contentWidth < 8 || m.contentHeight < 8) {
+        overlayEl.classList.remove("is-visible");
+        return;
+      }
+      overlayEl.style.left = `${m.rect.left + m.contentLeft}px`;
+      overlayEl.style.top = `${m.rect.top + m.contentTop}px`;
+      overlayEl.style.width = `${m.contentWidth}px`;
+      overlayEl.style.height = `${m.contentHeight}px`;
+      overlayEl.style.backgroundSize = `${100 / gridCols}% ${100 / gridRows}%`;
+      overlayEl.classList.add("is-visible");
     }
 
     function selectCellFromPreview(event, type) {
       const img = type === "target" ? bigTargetPreviewImg : bigDonorPreviewImg;
       if (!img || !img.src) return;
-      const rect = img.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const x = event.clientX - rect.left;
-      const y = event.clientY - rect.top;
-      if (x < 0 || y < 0 || x > rect.width || y > rect.height) return;
-      const col = Math.max(0, Math.min(gridCols - 1, Math.floor(x / (rect.width / gridCols))));
-      const row = Math.max(0, Math.min(gridRows - 1, Math.floor(y / (rect.height / gridRows))));
+      const m = getContainedImageMetrics(img);
+      if (!m.ok || !m.contentWidth || !m.contentHeight) return;
+      // 点击坐标映射到 object-fit:contain 真实画面，而不是 img 外框
+      const x = event.clientX - m.rect.left - m.contentLeft;
+      const y = event.clientY - m.rect.top - m.contentTop;
+      if (x < 0 || y < 0 || x > m.contentWidth || y > m.contentHeight) return;
+      const col = Math.max(0, Math.min(gridCols - 1, Math.floor(x / (m.contentWidth / gridCols))));
+      const row = Math.max(0, Math.min(gridRows - 1, Math.floor(y / (m.contentHeight / gridRows))));
       const index = row * gridCols + col;
       if (type === "target") {
         targetCellInput.value = String(index);
-        cellPatchHint.textContent = `已锁定“较完美成品1”的第 ${index + 1} 格作为目标格。`;
       } else {
         donorCellInput.value = String(index);
-        cellPatchHint.textContent = `已锁定“要替换素材2”的第 ${index + 1} 格作为素材格。`;
       }
       updateCellGlow(type);
+      syncCellPickBadge();
       flashPreviewBody(type);
       const swapPair = rememberInternalSwapCell(type, index);
       const label = type === "target" ? "较完美成品1" : "要替换素材2";
       const role = type === "target" ? "目标格" : "素材格";
-      cellPatchHint.textContent = `已锁定“${label}”第 ${index + 1} 格作为${role}。`;
-      showActionToast(`已选中 ${label} 第 ${index + 1} 格`, "success");
+      const pos = `R${row + 1}C${col + 1}`;
+      cellPatchHint.textContent = `已选中「${label}」第 ${index + 1} 格（${pos}）作为${role}。`;
+      showActionToast(`${label} · 第 ${index + 1} 格（${pos}）`, "success");
       if (baseImage && donorImage) previewCellPatch();
       if (swapPair.length === 2) {
         const actionLabel = type === "target" ? "左图内互换" : "右图内互换";
-        cellPatchHint.textContent = `已选中“${label}”第 ${swapPair[0] + 1} 格和第 ${swapPair[1] + 1} 格；点击“${actionLabel}”即可调换位置。`;
-        showActionToast(`${label} 已选中两格，可互换`, "success");
+        cellPatchHint.textContent = `已选中「${label}」第 ${swapPair[0] + 1} 与第 ${swapPair[1] + 1} 格；点「${actionLabel}」调换。`;
+        showActionToast(`${label} 两格已选，可互换`, "success");
       }
     }
 
@@ -2077,8 +2219,8 @@
 
     function positionCellGlow(img, glow, index) {
       if (!img || !glow || !img.src) return;
-      const rect = img.getBoundingClientRect();
-      if (!rect.width || !rect.height) {
+      const m = getContainedImageMetrics(img);
+      if (!m.ok || m.contentWidth < 4 || m.contentHeight < 4) {
         glow.classList.remove("is-visible");
         return;
       }
@@ -2086,21 +2228,36 @@
       const safeIndex = Math.max(0, Math.min(max, Number(index) || 0));
       const col = safeIndex % gridCols;
       const row = Math.floor(safeIndex / gridCols);
-      const cellW = rect.width / gridCols;
-      const cellH = rect.height / gridRows;
-      glow.style.left = `${rect.left + col * cellW}px`;
-      glow.style.top = `${rect.top + row * cellH}px`;
+      const cellW = m.contentWidth / gridCols;
+      const cellH = m.contentHeight / gridRows;
+      glow.style.left = `${m.rect.left + m.contentLeft + col * cellW}px`;
+      glow.style.top = `${m.rect.top + m.contentTop + row * cellH}px`;
       glow.style.width = `${cellW}px`;
       glow.style.height = `${cellH}px`;
+      let badge = glow.querySelector(".cellNo");
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "cellNo";
+        glow.appendChild(badge);
+      }
+      badge.textContent = String(safeIndex + 1);
       glow.classList.add("is-visible");
+    }
+
+    function updatePreviewOverlays() {
+      positionPreviewGridLines(bigTargetPreviewImg, document.getElementById("targetGridLines"));
+      positionPreviewGridLines(bigDonorPreviewImg, document.getElementById("donorGridLines"));
+      updateCellGlow("both");
+      syncCellPickBadge();
     }
 
     function drawCellPatch(context, w, h, patch = cellPatch) {
       if (!patch || !patch.image) return;
       const sourceW = patch.image.naturalWidth || patch.image.width;
       const sourceH = patch.image.naturalHeight || patch.image.height;
-      const src = gridCellRect(patch.sourceIndex, sourceW, sourceH);
-      const dst = gridCellRect(patch.targetIndex, w, h);
+      // 源格按素材图尺寸；目标格按当前画布上底图 contain 区域
+      const src = gridCellRect(patch.sourceIndex, sourceW, sourceH, patch.image);
+      const dst = gridCellRect(patch.targetIndex, w, h, baseImage);
       context.drawImage(
         patch.image,
         src.x, src.y, src.w, src.h,
@@ -2134,8 +2291,8 @@
       const sourceW = image.naturalWidth || image.width;
       const sourceH = image.naturalHeight || image.height;
       if (!sourceW || !sourceH) return null;
-      const first = gridCellRect(firstIndex, sourceW, sourceH);
-      const second = gridCellRect(secondIndex, sourceW, sourceH);
+      const first = gridCellRect(firstIndex, sourceW, sourceH, image);
+      const second = gridCellRect(secondIndex, sourceW, sourceH, image);
       const temp = document.createElement("canvas");
       temp.width = sourceW;
       temp.height = sourceH;
@@ -2151,7 +2308,7 @@
       const sourceW = image.naturalWidth || image.width;
       const sourceH = image.naturalHeight || image.height;
       if (!sourceW || !sourceH) return null;
-      const cell = gridCellRect(index, sourceW, sourceH);
+      const cell = gridCellRect(index, sourceW, sourceH, image);
       const temp = document.createElement("canvas");
       temp.width = sourceW;
       temp.height = sourceH;
@@ -2239,7 +2396,60 @@
       if (!silent) showActionToast(`样式：${sel?.selectedOptions?.[0]?.text || key}`, "success");
     }
 
+    function subtitlesOn() {
+      return !subtitlesEnabledInput || !!subtitlesEnabledInput.checked;
+    }
+
+    function syncSubtitlesMasterUi() {
+      const on = subtitlesOn();
+      document.body.classList.toggle("subtitles-off", !on);
+      if (subtitlesMasterBtn) {
+        subtitlesMasterBtn.textContent = on ? "字幕：开" : "字幕：关";
+        subtitlesMasterBtn.classList.toggle("is-on", on);
+        subtitlesMasterBtn.classList.toggle("is-off", !on);
+      }
+      const hint = document.getElementById("previewHeaderHint");
+      if (hint) {
+        hint.textContent = on
+          ? "点左/右图选格（黄框+编号）；下方画布可拖字幕框"
+          : "字幕已关 · 专注分镜替换/镜像/互换";
+      }
+    }
+
+    function setSubtitlesEnabled(on, { silent = false } = {}) {
+      if (subtitlesEnabledInput) subtitlesEnabledInput.checked = !!on;
+      syncSubtitlesMasterUi();
+      render();
+      try { localStorage.setItem("vedio-design-subtitles-on", on ? "1" : "0"); } catch (_) {}
+      if (!silent) showActionToast(on ? "字幕已打开" : "字幕已关闭（只改图）", on ? "success" : "info");
+    }
+
+    function drawBoxGuide(context, b, i, scale) {
+      const selectedBox = isSelected(i);
+      context.save();
+      context.strokeStyle = selectedBox ? "#ffcc00" : "rgba(34,102,204,0.86)";
+      context.lineWidth = selectedBox ? Math.max(4 * scale, 3) : Math.max(2.5 * scale, 2);
+      context.shadowColor = selectedBox ? "rgba(0,0,0,0.45)" : "rgba(255,255,255,0.85)";
+      context.shadowBlur = selectedBox ? Math.max(8 * scale, 5) : Math.max(4 * scale, 3);
+      context.strokeRect(b.x, b.y, b.w, b.h);
+      context.shadowBlur = 0;
+      // 框号角标，避免不知道选中哪条
+      const tag = Math.max(18 * scale, 16);
+      context.fillStyle = selectedBox ? "#ffcc00" : "rgba(34,102,204,0.92)";
+      context.fillRect(b.x, b.y, tag * 1.35, tag);
+      context.fillStyle = selectedBox ? "#1c1c1e" : "#fff";
+      context.font = `800 ${Math.max(11 * scale, 12)}px -apple-system,"PingFang SC",sans-serif`;
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText(String(i + 1), b.x + tag * 0.67, b.y + tag * 0.52);
+      context.fillStyle = selectedBox ? "#ffcc00" : "rgba(34,102,204,0.75)";
+      const hs = Math.max(15 * scale, 20);
+      context.fillRect(b.x + b.w - hs, b.y + b.h - hs, hs, hs);
+      context.restore();
+    }
+
     function drawSubtitles(context, w, h, guides = true) {
+      if (!subtitlesOn()) return;
       const rows = parseLines();
       const scale = w / 1080;
       const style = getActiveStyle();
@@ -2252,19 +2462,7 @@
           context.fillRect(b.x, b.y, b.w, b.h);
         }
         if (maskOnlyInput.checked) {
-          if (guides && showEditGuidesInput.checked) {
-            context.save();
-            context.strokeStyle = isSelected(i) ? "#ffcc00" : "rgba(34,102,204,0.86)";
-            context.lineWidth = isSelected(i) ? Math.max(4 * scale, 3) : Math.max(2.5 * scale, 2);
-            context.shadowColor = isSelected(i) ? "rgba(0,0,0,0.45)" : "rgba(255,255,255,0.85)";
-            context.shadowBlur = isSelected(i) ? Math.max(8 * scale, 5) : Math.max(4 * scale, 3);
-            context.strokeRect(b.x, b.y, b.w, b.h);
-            context.shadowBlur = 0;
-            context.fillStyle = isSelected(i) ? "#ffcc00" : "rgba(34,102,204,0.75)";
-            const hs = Math.max(15 * scale, 20);
-            context.fillRect(b.x + b.w - hs, b.y + b.h - hs, hs, hs);
-            context.restore();
-          }
+          if (guides && showEditGuidesInput.checked) drawBoxGuide(context, b, i, scale);
           continue;
         }
         const timeSize = Math.max(10 * scale, baseFont * 0.52);
@@ -2273,14 +2471,14 @@
         let y = b.y + Math.max(6 * scale, b.h * 0.12);
         context.textAlign = "center";
         context.textBaseline = "top";
-        if (showTimeInput.checked && rows[i].time) {
+        if (showTimeInput.checked && rows[i] && rows[i].time) {
           context.font = `700 ${timeSize}px ${style.fontFamily}`;
           context.fillStyle = style.textColor === "#ffffff" ? "rgba(255,255,255,0.85)" : "#1f4d78";
           context.fillText(rows[i].time, b.x + b.w / 2, y);
           y += timeSize * 1.35;
         }
         context.font = `${style.fontWeight} ${textSize}px ${style.fontFamily}`;
-        const lines = wrapText(context, rows[i].text, b.w - padding * 2, 3);
+        const lines = wrapText(context, (rows[i] && rows[i].text) || "", b.w - padding * 2, 3);
         const lineH = textSize * 1.18;
         context.fillStyle = style.textColor;
         for (const line of lines) {
@@ -2292,19 +2490,7 @@
           context.fillText(line, b.x + b.w / 2, y);
           y += lineH;
         }
-        if (guides && showEditGuidesInput.checked) {
-          context.save();
-          context.strokeStyle = isSelected(i) ? "#ffcc00" : "rgba(34,102,204,0.86)";
-          context.lineWidth = isSelected(i) ? Math.max(4 * scale, 3) : Math.max(2.5 * scale, 2);
-          context.shadowColor = isSelected(i) ? "rgba(0,0,0,0.45)" : "rgba(255,255,255,0.85)";
-          context.shadowBlur = isSelected(i) ? Math.max(8 * scale, 5) : Math.max(4 * scale, 3);
-          context.strokeRect(b.x, b.y, b.w, b.h);
-          context.shadowBlur = 0;
-          context.fillStyle = isSelected(i) ? "#ffcc00" : "rgba(34,102,204,0.75)";
-          const hs = Math.max(15 * scale, 20);
-          context.fillRect(b.x + b.w - hs, b.y + b.h - hs, hs, hs);
-          context.restore();
-        }
+        if (guides && showEditGuidesInput.checked) drawBoxGuide(context, b, i, scale);
       }
     }
 
@@ -2489,6 +2675,7 @@
     }
 
     function hitTest(point) {
+      if (!subtitlesOn() || !boxes.length) return null;
       for (let i = boxes.length - 1; i >= 0; i--) {
         const b = boxToPixels(boxes[i], canvas.width, canvas.height);
         const hs = Math.max(26, canvas.width / 1080 * 30);
@@ -2771,7 +2958,7 @@
       }
       const sourceW = donorImage.naturalWidth || donorImage.width;
       const sourceH = donorImage.naturalHeight || donorImage.height;
-      const src = gridCellRect(Number(donorCellInput.value), sourceW, sourceH);
+      const src = gridCellRect(Number(donorCellInput.value), sourceW, sourceH, donorImage);
       const temp = document.createElement("canvas");
       temp.width = src.w;
       temp.height = src.h;
@@ -2872,14 +3059,20 @@
       pasteTarget = "donor";
       handleDonorImageFile(event.dataTransfer.files[0]);
     });
-    donorCellInput.addEventListener("change", () => { updateCellGlow("donor"); if (cellPatch) previewCellPatch(); });
-    targetCellInput.addEventListener("change", () => { updateCellGlow("target"); if (cellPatch) previewCellPatch(); });
+    donorCellInput.addEventListener("change", () => {
+      updatePreviewOverlays();
+      if (cellPatch) previewCellPatch();
+    });
+    targetCellInput.addEventListener("change", () => {
+      updatePreviewOverlays();
+      if (cellPatch) previewCellPatch();
+    });
     bigTargetPreviewBody.addEventListener("click", event => selectCellFromPreview(event, "target"));
     bigDonorPreviewBody.addEventListener("click", event => selectCellFromPreview(event, "donor"));
-    bigTargetPreviewImg.addEventListener("load", () => updateCellGlow("target"));
-    bigDonorPreviewImg.addEventListener("load", () => updateCellGlow("donor"));
-    window.addEventListener("resize", () => updateCellGlow());
-    window.addEventListener("scroll", () => updateCellGlow(), true);
+    bigTargetPreviewImg.addEventListener("load", () => updatePreviewOverlays());
+    bigDonorPreviewImg.addEventListener("load", () => updatePreviewOverlays());
+    window.addEventListener("resize", () => updatePreviewOverlays());
+    window.addEventListener("scroll", () => updatePreviewOverlays(), true);
 
     canvas.addEventListener("mousemove", event => {
       if (dragState) return;
@@ -3183,7 +3376,8 @@
           totalDuration: totalDurationEl ? totalDurationEl.value : "4.8",
           totalDurationCustom: totalDurationCustomEl ? totalDurationCustomEl.value : "12",
           autoGenOnImage: autoGenOnImageEl ? !!autoGenOnImageEl.checked : true,
-          rememberBoxes: rememberBoxesEl ? !!rememberBoxesEl.checked : true
+          rememberBoxes: rememberBoxesEl ? !!rememberBoxesEl.checked : true,
+          subtitlesEnabled: subtitlesOn()
         };
         localStorage.setItem(LS_KEY, JSON.stringify(data));
       } catch (_) { /* ignore */ }
@@ -3208,10 +3402,12 @@
         if (totalDurationCustomEl && data.totalDurationCustom != null) totalDurationCustomEl.value = data.totalDurationCustom;
         if (autoGenOnImageEl && typeof data.autoGenOnImage === "boolean") autoGenOnImageEl.checked = data.autoGenOnImage;
         if (rememberBoxesEl && typeof data.rememberBoxes === "boolean") rememberBoxesEl.checked = data.rememberBoxes;
+        if (typeof data.subtitlesEnabled === "boolean") setSubtitlesEnabled(data.subtitlesEnabled, { silent: true });
         if (data.gridSpec) setGridSpec(data.gridSpec, { resetBoxes: true, pushUndo: false, silent: true });
         if (data.styleKey && STYLE_TEMPLATES[data.styleKey]) applyStyleTemplate(data.styleKey, { silent: true });
         syncDurationCustomUi();
         syncToggleButtons();
+        syncSubtitlesMasterUi();
         render();
       } catch (_) { /* ignore */ }
     }
@@ -3732,6 +3928,23 @@
     // 页脚链接与当前环境对齐
     const shareLink = document.getElementById("shareLink");
     if (shareLink) shareLink.href = getShareUrl();
+
+    /* 字幕一键开关 */
+    if (subtitlesMasterBtn) {
+      subtitlesMasterBtn.addEventListener("click", () => {
+        setSubtitlesEnabled(!subtitlesOn());
+        savePrefs();
+      });
+    }
+    try {
+      const savedSub = localStorage.getItem("vedio-design-subtitles-on");
+      if (savedSub === "0") setSubtitlesEnabled(false, { silent: true });
+      else syncSubtitlesMasterUi();
+    } catch (_) {
+      syncSubtitlesMasterUi();
+    }
+    // 初始对齐选格高亮（滚动/缩放后由 updatePreviewOverlays 维护）
+    requestAnimationFrame(() => updatePreviewOverlays());
   </script>
   <button id="helpFab" class="helpFab print-hide" type="button" title="快捷键帮助 (?)" aria-label="打开帮助">?</button>
   <div id="helpModal" class="helpModal" role="dialog" aria-modal="true" aria-label="快捷键帮助">
@@ -3743,6 +3956,8 @@
         <li><kbd>Delete</kbd> 删除选中框 · <kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤回 · <kbd>Ctrl</kbd>+<kbd>Y</kbd> 重做</li>
         <li>点左/右分镜图选格，<kbd>Enter</kbd> 应用到当前宫格</li>
         <li><strong>主流程</strong>：左成品 + 右素材 → 预览点格替换 / 镜像 / 互换 → 导出完美宫格</li>
+        <li>选格：黄框+编号对齐真实画面（已修 object-fit 错位）；青框=互换候选</li>
+        <li>顶部「字幕：开/关」一键隐藏叠层，专注改图</li>
         <li>字幕可选：三行脚本、换行优先；「即梦预设」只调字幕参数</li>
         <li>「一键试用示例」「复制分享文案」方便给别人</li>
         <li>「隐藏少用项」只藏批量/项目/其它宫格，<strong>不会藏分镜替换</strong></li>
