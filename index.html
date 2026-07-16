@@ -1041,74 +1041,6 @@
       padding: 3px 9px;
       letter-spacing: 0;
     }
-    /* A1 — iOS style step guide */
-    .onboard {
-      display: none;
-      margin: 0 0 12px;
-      padding: 12px;
-      border-radius: var(--radius);
-      background: var(--soft);
-      border: 1px solid rgba(0, 122, 255, 0.14);
-    }
-    .onboard.open { display: block; }
-    .onboard-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .onboard-head strong {
-      font-size: 13px;
-      font-weight: 650;
-      letter-spacing: -0.01em;
-      color: var(--ink);
-    }
-    .onboard-dismiss {
-      min-height: 28px;
-      padding: 4px 10px;
-      font-size: 12px;
-      background: transparent;
-      color: var(--primary);
-      box-shadow: none;
-    }
-    .onboard-steps {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-    .onboard-step {
-      padding: 10px 8px;
-      border-radius: 12px;
-      background: rgba(255,255,255,0.75);
-      text-align: center;
-    }
-    .onboard-step .n {
-      display: inline-grid;
-      place-items: center;
-      width: 22px;
-      height: 22px;
-      border-radius: 999px;
-      background: var(--primary);
-      color: #fff;
-      font-size: 12px;
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-    .onboard-step .t {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--ink);
-      letter-spacing: -0.01em;
-    }
-    .onboard-step .d {
-      display: block;
-      margin-top: 2px;
-      font-size: 11px;
-      color: var(--muted);
-      line-height: 1.35;
-    }
     /* A5 empty canvas */
     .canvasEmpty {
       display: none;
@@ -1191,7 +1123,6 @@
       backdrop-filter: blur(12px);
     }
     @media (max-width: 900px) {
-      .onboard-steps { grid-template-columns: 1fr; }
       .exportRow { grid-template-columns: 1fr; }
     }
     .batchQueue {
@@ -1368,7 +1299,6 @@
     body.work-dual .sidePanel { display: none !important; }
     body.work-dual .dualHide { display: none !important; }
     body.work-collage .collageSecondary { display: none; }
-    body.work-collage .onboard { margin-bottom: 8px; border-radius: var(--radius-lg); }
     /* 双图快修：首屏两大投放区 */
     body.work-dual #dropzone { display: none !important; }
     body.work-dual .pasteHintBar { display: none !important; }
@@ -2386,17 +2316,6 @@
 <body class="subtitles-off work-collage">
   <main class="workspace">
     <header class="topbar">
-      <div id="onboard" class="onboard open" role="region" aria-label="快速开始">
-        <div class="onboard-head">
-          <strong>3 步开始</strong>
-          <button type="button" class="onboard-dismiss" id="onboardDismiss">关闭</button>
-        </div>
-        <div class="onboard-steps">
-          <div class="onboard-step"><span class="n">1</span><span class="t">多图进池</span><span class="d">即梦多张九宫格</span></div>
-          <div class="onboard-step"><span class="n">2</span><span class="t">点选 1→9</span><span class="d">顺序填成片板</span></div>
-          <div class="onboard-step"><span class="n">3</span><span class="t">合成导出</span><span class="d">完美九宫格</span></div>
-        </div>
-      </div>
       <div class="topMain">
         <div class="brand">
           <h1>即梦九宫格拼板</h1>
@@ -5156,7 +5075,7 @@
     syncToggleButtons();
     clearSubtitleBoxes();
 
-    /* —— v1.2: prefs + onboard + export settings —— */
+    /* —— v1.2: prefs + export settings —— */
     const LS_KEY = "vedio-design-subtitle-tool-v1";
     const exportScaleEl = document.getElementById("exportScale");
     const exportPrefixEl = document.getElementById("exportPrefix");
@@ -5241,21 +5160,6 @@
     rebuildCellSelects();
     if (!boxes.length) resetBoxesWithoutUndo();
     syncDurationCustomUi();
-
-    // A1 onboard dismiss
-    const onboard = document.getElementById("onboard");
-    const onboardDismiss = document.getElementById("onboardDismiss");
-    try {
-      if (localStorage.getItem("vedio-design-onboard-dismissed") === "1" && onboard) {
-        onboard.classList.remove("open");
-      }
-    } catch (_) { /* ignore */ }
-    if (onboardDismiss && onboard) {
-      onboardDismiss.addEventListener("click", () => {
-        onboard.classList.remove("open");
-        try { localStorage.setItem("vedio-design-onboard-dismissed", "1"); } catch (_) {}
-      });
-    }
 
     /* —— P0 features: grid / style / project / batch / srt —— */
     const gridSpecEl = document.getElementById("gridSpec");
