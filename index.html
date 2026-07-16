@@ -841,23 +841,150 @@
       canvas { width: min(100%, 700px); }
       h1 { font-size: 20px; }
     }
-    /* Help overlay */
-    .helpFab {
+    /* 右下角记忆箱入口（原 ? 无响应 → 改为记忆箱） */
+    .helpFab,
+    .memoryFab {
       position: fixed;
-      right: 18px;
-      bottom: 18px;
+      right: 16px;
+      bottom: 16px;
       z-index: 60;
-      width: 48px;
-      height: 48px;
+      width: auto;
+      min-width: 52px;
+      height: 52px;
+      border-radius: 999px;
+      background: linear-gradient(165deg, rgba(40,42,52,0.92), rgba(18,20,28,0.9));
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.25), 0 1px 0 rgba(255,255,255,0.12) inset;
+      min-height: 52px;
+      padding: 0 14px;
+      border: 1px solid rgba(255,255,255,0.18);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .memoryFab .badge {
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
       border-radius: 999px;
       background: var(--primary);
-      color: #fff;
-      font-weight: 900;
-      font-size: 18px;
-      box-shadow: 0 10px 26px rgba(17, 37, 67, 0.2);
-      min-height: 48px;
-      padding: 0;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 20px;
+      text-align: center;
     }
+    .memoryDrawer {
+      display: none;
+      position: fixed;
+      right: 16px;
+      bottom: 78px;
+      z-index: 65;
+      width: min(320px, calc(100vw - 32px));
+      max-height: min(58vh, 480px);
+      border-radius: 24px;
+      background: linear-gradient(165deg, rgba(255,255,255,0.9), rgba(255,255,255,0.72));
+      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+      border: 1px solid rgba(255,255,255,0.55);
+      box-shadow: 0 18px 48px rgba(15,23,42,0.18);
+      overflow: hidden;
+      flex-direction: column;
+    }
+    .memoryDrawer.open { display: flex; }
+    .memoryDrawerHead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(60,60,67,0.08);
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .memoryDrawerHead button {
+      min-height: 32px;
+      padding: 4px 12px;
+      font-size: 12px;
+    }
+    .memoryDrawerList {
+      flex: 1;
+      overflow: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scrollbar-width: none;
+    }
+    .memoryDrawerList::-webkit-scrollbar { display: none; }
+    .memoryDrawerEmpty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 28px 12px;
+      line-height: 1.5;
+    }
+    .memoryDrawerItem {
+      display: grid;
+      grid-template-columns: 48px 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 8px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.55);
+      border: 1px solid rgba(60,60,67,0.08);
+    }
+    .memoryDrawerItem img {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      object-fit: cover;
+      cursor: zoom-in;
+      background: #e9eef5;
+    }
+    .memoryDrawerItem .meta {
+      min-width: 0;
+    }
+    .memoryDrawerItem .name {
+      font-size: 12px;
+      font-weight: 750;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .memoryDrawerItem .time {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .memoryDrawerItem .ops {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .memoryDrawerItem .ops button {
+      min-height: 28px;
+      padding: 2px 10px;
+      font-size: 11px;
+    }
+    .dualPrimaryOps {
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    body.work-dual .dualPrimaryOps { display: grid; }
+    .dualPrimaryOps button {
+      min-height: 44px;
+      font-weight: 800;
+      font-size: 13px;
+    }
+    body.work-dual .guideFab { display: none; }
     .helpModal {
       display: none;
       position: fixed;
@@ -2255,8 +2382,15 @@
         </div>
 
         <div class="dualOpsBar" id="dualOpsBar">
-          <button type="button" id="pasteLeftBtn" class="orange is-active">粘贴到左图（目标）</button>
-          <button type="button" id="pasteRightBtn" class="primary">粘贴到右图（素材）</button>
+          <button type="button" id="pasteLeftBtn" class="orange is-active">粘贴到左图</button>
+          <button type="button" id="pasteRightBtn" class="primary">粘贴到右图</button>
+        </div>
+        <!-- 最高频：一进双图就能看到 -->
+        <div class="dualPrimaryOps" id="dualPrimaryOps">
+          <button type="button" id="previewPatchBtnTop" class="secondary">预览覆盖</button>
+          <button type="button" id="applyPatchBtnTop" class="success">应用到左图</button>
+          <button type="button" id="clearPatchBtnTop" class="warn">清除预览</button>
+          <button type="button" id="dualCopyResultBtnTop" class="success">复制左图结果</button>
         </div>
         <div class="dualMetaLine" id="dualMetaLine">基准比例：未设定 · 先放左图</div>
 
@@ -2448,13 +2582,14 @@
               </select>
             </div>
           </div>
-          <div class="stackButtons" style="margin-top:10px;">
-            <button id="previewPatchBtn" class="secondary" type="button">预览覆盖</button>
-            <button id="applyPatchBtn" class="success" type="button">应用到左图</button>
-          </div>
+          <!-- 主操作已置顶 dualPrimaryOps；此处保留同 ID 供兼容 + 次要操作 -->
+          <button id="previewPatchBtn" type="button" class="hidden-file" tabindex="-1" aria-hidden="true">预览</button>
+          <button id="applyPatchBtn" type="button" class="hidden-file" tabindex="-1" aria-hidden="true">应用</button>
+          <button id="clearPatchBtn" type="button" class="hidden-file" tabindex="-1" aria-hidden="true">清除</button>
+          <button id="dualCopyResultBtn" type="button" class="hidden-file" tabindex="-1" aria-hidden="true">复制</button>
           <div class="stackButtons" style="margin-top:8px;">
-            <button id="dualCopyResultBtn" class="success" type="button">复制左图结果</button>
             <button id="dualSaveMemoryBtn" class="orange" type="button">左图存记忆箱</button>
+            <button id="undoLastChangeBtn" class="secondary" type="button">撤回</button>
           </div>
           <div class="stackButtons" style="margin-top:8px;">
             <button id="mirrorTargetCellBtn" class="success" type="button">镜像左格</button>
@@ -2465,14 +2600,10 @@
             <button id="swapDonorCellsBtn" class="success" type="button">右图内互换</button>
           </div>
           <div class="stackButtons" style="margin-top:8px;">
-            <button id="undoLastChangeBtn" class="secondary" type="button">撤回</button>
             <button id="redoLastChangeBtn" class="secondary" type="button">重做</button>
-          </div>
-          <div class="stackButtons" style="margin-top:8px;">
             <button id="exportCellBtn" class="secondary" type="button">导出小分镜</button>
-            <button id="clearPatchBtn" class="warn" type="button">清除预览</button>
           </div>
-          <div class="cellPatchHint" id="cellPatchHint">点右侧大图选格。可 🔍 放大当前格查瑕疵；修完后「复制左图结果」。</div>
+          <div class="cellPatchHint" id="cellPatchHint">顶部：预览 / 应用 / 清除 / 复制。点右侧大图选格；Z/X/V 放大。</div>
         </div>
 
         <div class="quickBlock dualHide">
@@ -4846,7 +4977,13 @@
     document.getElementById("resetBtn").addEventListener("click", initBoxes);
     document.getElementById("addBoxBtn").addEventListener("click", addSubtitleBox);
     document.getElementById("deleteBoxBtn").addEventListener("click", deleteSelectedBox);
-    document.getElementById("previewPatchBtn").addEventListener("click", previewCellPatch);
+    document.getElementById("previewPatchBtn")?.addEventListener("click", previewCellPatch);
+    document.getElementById("previewPatchBtnTop")?.addEventListener("click", previewCellPatch);
+    document.getElementById("applyPatchBtnTop")?.addEventListener("click", applyCellPatch);
+    document.getElementById("clearPatchBtnTop")?.addEventListener("click", () => {
+      document.getElementById("clearPatchBtn")?.click();
+    });
+    document.getElementById("dualCopyResultBtnTop")?.addEventListener("click", () => copyDualLeftResult());
     document.getElementById("applyPatchBtn").addEventListener("click", applyCellPatch);
     mirrorTargetCellBtn.addEventListener("click", () => applyCellMirror("target"));
     mirrorDonorCellBtn.addEventListener("click", () => applyCellMirror("donor"));
@@ -5351,12 +5488,10 @@
       showActionToast("批量导出完成", "success");
     }
 
-    const helpFab = document.getElementById("helpFab");
     const helpModal = document.getElementById("helpModal");
     const helpClose = document.getElementById("helpClose");
-    const openHelp = () => helpModal.classList.add("open");
-    const closeHelp = () => helpModal.classList.remove("open");
-    if (helpFab) helpFab.addEventListener("click", openHelp);
+    const openHelp = () => helpModal && helpModal.classList.add("open");
+    const closeHelp = () => helpModal && helpModal.classList.remove("open");
     if (helpClose) helpClose.addEventListener("click", closeHelp);
     if (helpModal) {
       helpModal.addEventListener("click", e => {
@@ -5368,10 +5503,91 @@
       const typing = t && ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName);
       if (!typing && (e.key === "?" || (e.shiftKey && e.key === "/"))) {
         e.preventDefault();
-        if (helpModal.classList.contains("open")) closeHelp();
+        if (helpModal && helpModal.classList.contains("open")) closeHelp();
         else openHelp();
       }
-      if (e.key === "Escape" && helpModal.classList.contains("open")) closeHelp();
+      if (e.key === "Escape") {
+        if (helpModal?.classList.contains("open")) closeHelp();
+        if (document.getElementById("memoryDrawer")?.classList.contains("open")) {
+          document.getElementById("memoryDrawer").classList.remove("open");
+        }
+      }
+    });
+
+    /* 右下角记忆箱抽屉 */
+    function openMemoryDrawer() {
+      const d = document.getElementById("memoryDrawer");
+      if (!d) return;
+      d.classList.add("open");
+      refreshProductBox();
+    }
+    function closeMemoryDrawer() {
+      document.getElementById("memoryDrawer")?.classList.remove("open");
+    }
+    function toggleMemoryDrawer() {
+      const d = document.getElementById("memoryDrawer");
+      if (!d) return;
+      if (d.classList.contains("open")) closeMemoryDrawer();
+      else openMemoryDrawer();
+    }
+    function renderMemoryDrawer() {
+      const listEl = document.getElementById("memoryDrawerList");
+      const badge = document.getElementById("memoryFabCount");
+      if (badge) badge.textContent = String(productCache.length);
+      if (!listEl) return;
+      listEl.innerHTML = "";
+      if (!productCache.length) {
+        listEl.innerHTML = '<div class="memoryDrawerEmpty">还没有复制过的图<br>拼板/双图「复制」后会出现在这里</div>';
+        return;
+      }
+      // 抽屉里优先显示最近 12 条
+      productCache.slice(0, 12).forEach(item => {
+        const row = document.createElement("div");
+        row.className = "memoryDrawerItem";
+        const img = document.createElement("img");
+        img.src = item.thumb || "";
+        img.alt = item.name;
+        img.title = "点击放大";
+        img.addEventListener("click", async () => {
+          const full = (await boxGetAll()).find(x => x.id === item.id);
+          if (full?.blob) openZoomPreview(full.blob, item.name || "记忆图");
+        });
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        meta.innerHTML = `<div class="name"></div><div class="time"></div>`;
+        meta.querySelector(".name").textContent = item.name || "未命名";
+        meta.querySelector(".time").textContent = formatBoxTime(item.createdAt);
+        const ops = document.createElement("div");
+        ops.className = "ops";
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "success";
+        copyBtn.textContent = "复制";
+        copyBtn.addEventListener("click", () => copyProduct(item.id));
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "warn";
+        delBtn.textContent = "删";
+        delBtn.addEventListener("click", () => deleteProduct(item.id));
+        ops.appendChild(copyBtn);
+        ops.appendChild(delBtn);
+        row.appendChild(img);
+        row.appendChild(meta);
+        row.appendChild(ops);
+        listEl.appendChild(row);
+      });
+    }
+    document.getElementById("memoryFab")?.addEventListener("click", e => {
+      e.stopPropagation();
+      toggleMemoryDrawer();
+    });
+    document.getElementById("memoryDrawerClose")?.addEventListener("click", closeMemoryDrawer);
+    document.addEventListener("click", e => {
+      const d = document.getElementById("memoryDrawer");
+      const fab = document.getElementById("memoryFab");
+      if (!d?.classList.contains("open")) return;
+      if (d.contains(e.target) || fab?.contains(e.target)) return;
+      closeMemoryDrawer();
     });
 
     /* —— v1.5: 分享 / 精简模式 / 即梦预设 / 示例试用 —— */
@@ -6594,6 +6810,7 @@
         const ids = new Set(productCache.map(p => p.id));
         productSelected.forEach(id => { if (!ids.has(id)) productSelected.delete(id); });
         renderProductList();
+        renderMemoryDrawer();
       } catch (err) {
         console.error(err);
         showActionToast("记忆箱读取失败", "warn");
@@ -7051,20 +7268,26 @@
     wireZoomLightbox();
     wireGuideModal();
   </script>
-  <button id="helpFab" class="helpFab print-hide" type="button" title="快捷键帮助 (?)" aria-label="打开帮助">?</button>
+  <!-- 右下角：记忆箱快捷入口（替代无效 ?） -->
+  <button id="memoryFab" class="memoryFab print-hide" type="button" title="记忆箱 · 复制过的图" aria-label="打开记忆箱">
+    箱<span class="badge" id="memoryFabCount">0</span>
+  </button>
+  <div id="memoryDrawer" class="memoryDrawer" role="dialog" aria-label="记忆箱">
+    <div class="memoryDrawerHead">
+      <span>记忆箱 · 复制过的图</span>
+      <button type="button" id="memoryDrawerClose" class="secondary">关闭</button>
+    </div>
+    <div id="memoryDrawerList" class="memoryDrawerList"></div>
+  </div>
+  <!-- 快捷键帮助仍可用 ? 打开，无固定问号按钮 -->
   <div id="helpModal" class="helpModal" role="dialog" aria-modal="true" aria-label="快捷键帮助">
     <div class="helpCard">
       <h3>快捷键与用法</h3>
       <ul>
-        <li><kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴宫格图</li>
-        <li><kbd>Ctrl</kbd>/<kbd>Shift</kbd>+点击 多选字幕框</li>
-        <li><kbd>Delete</kbd> 删除选中框 · <kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤回 · <kbd>Ctrl</kbd>+<kbd>Y</kbd> 重做</li>
-        <li>点左/右分镜图选格，<kbd>Enter</kbd> 应用到当前宫格</li>
-        <li><strong>顺序拼板</strong>：多图进池 → 点小格 1→9 → 复制成片 / 记忆箱</li>
-        <li><strong>放大预览</strong>：分镜/成片/记忆图可 🔍 缩放拖动查瑕疵</li>
-        <li><strong>记忆箱</strong>：回看已复制的图 · 再复制 · 本机保存</li>
-        <li><strong>双图快修</strong>：左右大投放区 · 左图定基准 · cover 对齐</li>
-        <li>按 <kbd>?</kbd> 再次打开本帮助</li>
+        <li>右下角 <strong>箱</strong> = 记忆箱（复制过的图）</li>
+        <li>双图顶部：预览覆盖 / 应用 / 清除 / 复制</li>
+        <li>双图：<kbd>Z</kbd>/<kbd>X</kbd>/<kbd>V</kbd> 放大 · <kbd>Shift</kbd>+<kbd>C</kbd> 复制</li>
+        <li>点「用法」看完整说明 · 按 <kbd>?</kbd> 打开本帮助</li>
       </ul>
       <div class="helpActions">
         <button id="helpClose" class="secondary" type="button">知道了</button>
