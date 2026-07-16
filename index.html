@@ -1182,6 +1182,12 @@
       50% { box-shadow: 0 0 0 8px rgba(0,122,255,0.12); }
       100% { box-shadow: 0 0 0 0 rgba(0,122,255,0); }
     }
+    .poolThumbWrap {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      flex: 0 0 auto;
+    }
     .poolThumb {
       width: 56px;
       height: 56px;
@@ -1190,10 +1196,37 @@
       object-fit: cover;
       cursor: pointer;
       background: #e9eef5;
+      display: block;
       transition: transform 0.15s ease, border-color 0.15s ease;
     }
-    .poolThumb:hover { transform: scale(1.04); }
+    .poolThumbWrap:hover .poolThumb { transform: scale(1.04); }
     .poolThumb.active { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,122,255,0.2); }
+    .poolThumbDel {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      z-index: 3;
+      width: 22px;
+      height: 22px;
+      border: 0;
+      border-radius: 999px;
+      padding: 0;
+      min-height: 0;
+      background: rgba(255, 59, 48, 0.95);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 22px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(255, 59, 48, 0.35);
+      opacity: 0.92;
+    }
+    .poolThumbDel:hover {
+      opacity: 1;
+      transform: scale(1.08);
+      filter: none;
+    }
     .poolPickGrid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -1496,7 +1529,7 @@
         <!-- 顺序拼板：主流程 -->
         <div class="quickBlock collageOnly collagePanel" id="collagePanel">
           <div class="quickTitle">① 素材池 · 粘贴在这里出现</div>
-          <p class="mini">Ctrl+V / 拖入 / 点下方按钮 → 缩略图会出现在此区域</p>
+          <p class="mini">Ctrl+V / 拖入 → 缩略图在此；右上角 × 可删单张素材</p>
           <div class="stackButtons">
             <button id="poolAddBtn" class="primary" type="button">加入素材图</button>
             <button id="poolClearBtn" class="secondary" type="button">清空素材池</button>
@@ -4464,6 +4497,34 @@
       canvasEl.getContext("2d").drawImage(piece, 0, 0);
     }
 
+    function removePoolItem(poolId, { silent = false } = {}) {
+      const idx = poolItems.findIndex(p => p.id === poolId);
+      if (idx < 0) return;
+      const name = poolItems[idx].name || "素材";
+      pushFilmHistory();
+      // 成片里引用该素材的格子一并清空
+      let cleared = 0;
+      filmSlots = filmSlots.map(s => {
+        if (s && s.poolId === poolId) {
+          cleared += 1;
+          return null;
+        }
+        return s;
+      });
+      poolItems.splice(idx, 1);
+      if (activePoolId === poolId) {
+        activePoolId = poolItems[0] ? poolItems[0].id : null;
+      }
+      if (!poolItems.length) dropzone.classList.remove("has-image");
+      renderPoolList();
+      renderPoolPickGrid();
+      renderFilmBoard();
+      if (!silent) {
+        const extra = cleared ? ` · 成片已清 ${cleared} 格` : "";
+        showActionToast(`已删除素材${extra}`, "warn");
+      }
+    }
+
     function renderPoolList() {
       if (!poolListEl) return;
       poolListEl.innerHTML = "";
@@ -4475,17 +4536,35 @@
         return;
       }
       poolItems.forEach(item => {
+        const wrap = document.createElement("div");
+        wrap.className = "poolThumbWrap";
+        wrap.title = item.name;
+
         const thumb = document.createElement("img");
         thumb.className = "poolThumb" + (item.id === activePoolId ? " active" : "");
         thumb.src = item.img.src;
-        thumb.title = item.name;
         thumb.alt = item.name;
         thumb.addEventListener("click", () => {
           activePoolId = item.id;
           renderPoolList();
           renderPoolPickGrid();
         });
-        poolListEl.appendChild(thumb);
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "poolThumbDel";
+        del.title = "删除此素材";
+        del.setAttribute("aria-label", `删除素材 ${item.name}`);
+        del.textContent = "×";
+        del.addEventListener("click", e => {
+          e.preventDefault();
+          e.stopPropagation();
+          removePoolItem(item.id);
+        });
+
+        wrap.appendChild(thumb);
+        wrap.appendChild(del);
+        poolListEl.appendChild(wrap);
       });
     }
 
