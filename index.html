@@ -1227,6 +1227,154 @@
       transform: scale(1.08);
       filter: none;
     }
+    /* 成品文件箱 */
+    .productBox {
+      margin-top: 2px;
+    }
+    .productBoxHead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .productBoxHead .quickTitle { margin: 0; flex: 1; text-align: left; }
+    .productCount {
+      min-width: 22px;
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: rgba(0,122,255,0.14);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 22px;
+      text-align: center;
+    }
+    .productList {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow: auto;
+      margin: 8px 0;
+      padding: 4px;
+    }
+    .productEmpty {
+      padding: 16px 10px;
+      border-radius: var(--radius-sm);
+      border: 1.5px dashed rgba(60,60,67,0.18);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.45;
+      background: rgba(0,122,255,0.04);
+    }
+    .productItem {
+      display: grid;
+      grid-template-columns: 52px 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 8px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+    }
+    .productItem img {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      object-fit: cover;
+      background: #e9eef5;
+      display: block;
+    }
+    .productMeta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .productMeta input {
+      width: 100%;
+      min-height: 34px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 650;
+      border-radius: 10px;
+      text-align: left;
+    }
+    .productMeta .time {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .productOps {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .productOps button {
+      min-height: 30px;
+      padding: 4px 10px;
+      font-size: 12px;
+      border-radius: 980px;
+    }
+    .productItem.selected {
+      border-color: rgba(0,122,255,0.45);
+      background: rgba(0,122,255,0.06);
+    }
+    .productCheck {
+      position: absolute;
+      left: 4px;
+      top: 4px;
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+    }
+    .productThumbWrap {
+      position: relative;
+      width: 52px;
+      height: 52px;
+    }
+    .nameModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: rgba(0,0,0,0.4);
+      place-items: center;
+      padding: 20px;
+    }
+    .nameModal.open { display: grid; }
+    .nameCard {
+      width: min(400px, 100%);
+      background: #fff;
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+      text-align: center;
+    }
+    .nameCard h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      font-weight: 750;
+    }
+    .nameCard p {
+      margin: 0 0 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .nameCard input {
+      text-align: center;
+      font-weight: 650;
+      margin-bottom: 12px;
+    }
+    .nameCard .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
     .poolPickGrid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -1548,8 +1696,29 @@
           </div>
           <div class="stackButtons" style="margin-top:8px;">
             <button id="filmComposeBtn" class="success" type="button">合成并导出</button>
+            <button id="filmSaveBoxBtn" class="orange" type="button">存入成品箱</button>
+          </div>
+          <div class="stackButtons" style="margin-top:8px;">
             <button id="filmApplyCanvasBtn" class="primary" type="button">合成到画布</button>
           </div>
+        </div>
+
+        <!-- 成品文件箱 -->
+        <div class="quickBlock collageOnly productBox" id="productBoxPanel">
+          <div class="productBoxHead">
+            <div class="quickTitle">③ 成品文件箱</div>
+            <span class="productCount" id="productCount">0</span>
+          </div>
+          <p class="mini">合成后一键存入 · 可改名 · 下载 · 勾选打包 ZIP（本机 IndexedDB，不上传）</p>
+          <div class="stackButtons">
+            <button id="boxPackBtn" class="success" type="button">打包选中 ZIP</button>
+            <button id="boxPackAllBtn" class="primary" type="button">全部打包</button>
+          </div>
+          <div class="stackButtons" style="margin-top:8px;">
+            <button id="boxSelectAllBtn" class="secondary" type="button">全选</button>
+            <button id="boxClearBtn" class="warn" type="button">清空成品箱</button>
+          </div>
+          <div id="productList" class="productList" aria-live="polite"></div>
         </div>
 
         <div class="quickBlock toggleStack dualOnly">
@@ -1703,7 +1872,8 @@
         <div class="collageOnly" id="filmBoardWrap">
           <div id="filmBoard" class="filmBoard" aria-label="成片九宫格"></div>
           <div class="filmActions">
-            <button id="filmComposeBtn2" class="success" type="button">合成并导出整图</button>
+            <button id="filmComposeBtn2" class="success" type="button">合成并导出</button>
+            <button id="filmSaveBoxBtn2" class="orange" type="button">存入成品箱</button>
             <button id="filmApplyCanvasBtn2" class="primary" type="button">合成到画布</button>
             <button id="filmClearBtn2" class="secondary" type="button">清空成片</button>
           </div>
@@ -1754,6 +1924,20 @@
 
   <div id="actionToast" class="actionToast" role="status" aria-live="polite"></div>
 
+  <!-- 命名弹层 -->
+  <div id="nameModal" class="nameModal" role="dialog" aria-modal="true" aria-label="命名成品">
+    <div class="nameCard">
+      <h3 id="nameModalTitle">存入成品箱</h3>
+      <p id="nameModalDesc">给这张成品起个名字，方便以后打包</p>
+      <input id="nameModalInput" type="text" maxlength="60" placeholder="例如：口播版A_满意">
+      <div class="row">
+        <button type="button" id="nameModalCancel" class="secondary">取消</button>
+        <button type="button" id="nameModalOk" class="success">确认保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script>
     const canvas = document.getElementById("canvas");
     const ctx = canvas.getContext("2d");
@@ -4837,6 +5021,379 @@
       img.src = c.toDataURL("image/png");
     }
 
+    /* —— 成品文件箱（IndexedDB） —— */
+    const BOX_DB_NAME = "vedio-design-product-box-v1";
+    const BOX_STORE = "products";
+    let productCache = []; // { id, name, createdAt, w, h, thumb }
+    let productSelected = new Set();
+    let nameModalResolve = null;
+
+    function openBoxDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(BOX_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(BOX_STORE)) {
+            const store = db.createObjectStore(BOX_STORE, { keyPath: "id" });
+            store.createIndex("createdAt", "createdAt", { unique: false });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error("IndexedDB 打开失败"));
+      });
+    }
+
+    function idbReq(req) {
+      return new Promise((resolve, reject) => {
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function boxGetAll() {
+      const db = await openBoxDb();
+      const tx = db.transaction(BOX_STORE, "readonly");
+      const list = await idbReq(tx.objectStore(BOX_STORE).getAll());
+      list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      return list;
+    }
+
+    async function boxPut(record) {
+      const db = await openBoxDb();
+      const tx = db.transaction(BOX_STORE, "readwrite");
+      await idbReq(tx.objectStore(BOX_STORE).put(record));
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function boxDelete(id) {
+      const db = await openBoxDb();
+      const tx = db.transaction(BOX_STORE, "readwrite");
+      await idbReq(tx.objectStore(BOX_STORE).delete(id));
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function boxClearAll() {
+      const db = await openBoxDb();
+      const tx = db.transaction(BOX_STORE, "readwrite");
+      await idbReq(tx.objectStore(BOX_STORE).clear());
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function canvasToBlob(canvas, type = "image/png", quality) {
+      return new Promise((resolve, reject) => {
+        canvas.toBlob(b => (b ? resolve(b) : reject(new Error("toBlob failed"))), type, quality);
+      });
+    }
+
+    function makeThumbDataUrl(canvas, maxSide = 160) {
+      const scale = Math.min(1, maxSide / Math.max(canvas.width, canvas.height));
+      const tw = Math.max(1, Math.round(canvas.width * scale));
+      const th = Math.max(1, Math.round(canvas.height * scale));
+      const t = document.createElement("canvas");
+      t.width = tw;
+      t.height = th;
+      t.getContext("2d").drawImage(canvas, 0, 0, tw, th);
+      return t.toDataURL("image/jpeg", 0.82);
+    }
+
+    function defaultProductName() {
+      const d = new Date();
+      const p = n => String(n).padStart(2, "0");
+      return `成品_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+    }
+
+    function openNameModal(defaultName, title, desc) {
+      return new Promise(resolve => {
+        const modal = document.getElementById("nameModal");
+        const input = document.getElementById("nameModalInput");
+        const t = document.getElementById("nameModalTitle");
+        const d = document.getElementById("nameModalDesc");
+        if (!modal || !input) {
+          resolve(window.prompt(title || "命名", defaultName) || null);
+          return;
+        }
+        if (t) t.textContent = title || "存入成品箱";
+        if (d) d.textContent = desc || "给成品起名，方便打包与查找";
+        input.value = defaultName || defaultProductName();
+        modal.classList.add("open");
+        nameModalResolve = resolve;
+        setTimeout(() => {
+          input.focus();
+          input.select();
+        }, 30);
+      });
+    }
+
+    function closeNameModal(value) {
+      const modal = document.getElementById("nameModal");
+      if (modal) modal.classList.remove("open");
+      const r = nameModalResolve;
+      nameModalResolve = null;
+      if (r) r(value);
+    }
+
+    document.getElementById("nameModalCancel")?.addEventListener("click", () => closeNameModal(null));
+    document.getElementById("nameModalOk")?.addEventListener("click", () => {
+      const input = document.getElementById("nameModalInput");
+      const name = (input && input.value || "").trim();
+      closeNameModal(name || defaultProductName());
+    });
+    document.getElementById("nameModalInput")?.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        document.getElementById("nameModalOk")?.click();
+      }
+      if (e.key === "Escape") closeNameModal(null);
+    });
+    document.getElementById("nameModal")?.addEventListener("click", e => {
+      if (e.target && e.target.id === "nameModal") closeNameModal(null);
+    });
+
+    function formatBoxTime(ts) {
+      const d = new Date(ts);
+      if (Number.isNaN(d.getTime())) return "";
+      const p = n => String(n).padStart(2, "0");
+      return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
+
+    function sanitizeFileName(name) {
+      return String(name || "成品").replace(/[\\/:*?"<>|]/g, "_").slice(0, 60) || "成品";
+    }
+
+    async function refreshProductBox() {
+      try {
+        const list = await boxGetAll();
+        productCache = list.map(r => ({
+          id: r.id,
+          name: r.name,
+          createdAt: r.createdAt,
+          w: r.w,
+          h: r.h,
+          thumb: r.thumb,
+          blob: r.blob
+        }));
+        // 清理已删选中
+        const ids = new Set(productCache.map(p => p.id));
+        productSelected.forEach(id => { if (!ids.has(id)) productSelected.delete(id); });
+        renderProductList();
+      } catch (err) {
+        console.error(err);
+        showActionToast("成品箱读取失败", "warn");
+      }
+    }
+
+    function renderProductList() {
+      const listEl = document.getElementById("productList");
+      const countEl = document.getElementById("productCount");
+      if (countEl) countEl.textContent = String(productCache.length);
+      if (!listEl) return;
+      listEl.innerHTML = "";
+      if (!productCache.length) {
+        listEl.innerHTML = '<div class="productEmpty">成品箱为空<br>成片 9/9 后点「存入成品箱」</div>';
+        return;
+      }
+      productCache.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "productItem" + (productSelected.has(item.id) ? " selected" : "");
+
+        const tw = document.createElement("div");
+        tw.className = "productThumbWrap";
+        const chk = document.createElement("input");
+        chk.type = "checkbox";
+        chk.className = "productCheck";
+        chk.checked = productSelected.has(item.id);
+        chk.title = "勾选以便打包";
+        chk.addEventListener("change", () => {
+          if (chk.checked) productSelected.add(item.id);
+          else productSelected.delete(item.id);
+          row.classList.toggle("selected", chk.checked);
+        });
+        const img = document.createElement("img");
+        img.src = item.thumb || "";
+        img.alt = item.name;
+        tw.appendChild(chk);
+        tw.appendChild(img);
+
+        const meta = document.createElement("div");
+        meta.className = "productMeta";
+        const nameInput = document.createElement("input");
+        nameInput.type = "text";
+        nameInput.value = item.name;
+        nameInput.title = "修改名称后回车或失焦保存";
+        nameInput.addEventListener("change", async () => {
+          const next = (nameInput.value || "").trim() || item.name;
+          nameInput.value = next;
+          try {
+            const full = (await boxGetAll()).find(x => x.id === item.id);
+            if (!full) return;
+            full.name = next;
+            await boxPut(full);
+            item.name = next;
+            showActionToast("已重命名", "success");
+          } catch (err) {
+            console.error(err);
+            showActionToast("重命名失败", "warn");
+          }
+        });
+        const time = document.createElement("div");
+        time.className = "time";
+        time.textContent = `${formatBoxTime(item.createdAt)} · ${item.w || "?"}×${item.h || "?"}`;
+        meta.appendChild(nameInput);
+        meta.appendChild(time);
+
+        const ops = document.createElement("div");
+        ops.className = "productOps";
+        const dl = document.createElement("button");
+        dl.type = "button";
+        dl.className = "secondary";
+        dl.textContent = "下载";
+        dl.addEventListener("click", () => downloadProduct(item.id));
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "warn";
+        del.textContent = "删除";
+        del.addEventListener("click", () => deleteProduct(item.id));
+        ops.appendChild(dl);
+        ops.appendChild(del);
+
+        row.appendChild(tw);
+        row.appendChild(meta);
+        row.appendChild(ops);
+        listEl.appendChild(row);
+      });
+    }
+
+    async function saveCanvasToProductBox(canvas, { askName = true, suggestedName } = {}) {
+      if (!canvas) return null;
+      let name = suggestedName || defaultProductName();
+      if (askName) {
+        const n = await openNameModal(name, "存入成品箱", "命名后保存在本机成品箱，可随时下载或打包");
+        if (n == null) {
+          showActionToast("已取消保存", "info");
+          return null;
+        }
+        name = (n || "").trim() || defaultProductName();
+      }
+      try {
+        const scale = typeof getExportScale === "function" ? getExportScale() : 1;
+        const scaled = scale > 1 && typeof scaleCanvas === "function" ? scaleCanvas(canvas, scale) : canvas;
+        const blob = await canvasToBlob(scaled);
+        const thumb = makeThumbDataUrl(scaled);
+        const record = {
+          id: "prod_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+          name,
+          createdAt: Date.now(),
+          w: scaled.width,
+          h: scaled.height,
+          thumb,
+          blob,
+          mime: "image/png"
+        };
+        await boxPut(record);
+        productSelected.add(record.id);
+        await refreshProductBox();
+        const panel = document.getElementById("productBoxPanel");
+        if (panel) {
+          try { panel.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_) {}
+        }
+        showActionToast(`已存入成品箱「${name}」`, "success");
+        return record;
+      } catch (err) {
+        console.error(err);
+        showActionToast("存入成品箱失败（空间不足？）", "warn");
+        return null;
+      }
+    }
+
+    async function composeAndSaveToBox() {
+      const c = composeFilmCanvas();
+      if (!c) return;
+      await saveCanvasToProductBox(c, { askName: true, suggestedName: defaultProductName() });
+    }
+
+    async function downloadProduct(id) {
+      try {
+        const full = (await boxGetAll()).find(x => x.id === id);
+        if (!full || !full.blob) {
+          showActionToast("找不到该成品", "warn");
+          return;
+        }
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(full.blob);
+        a.download = stampFilename(sanitizeFileName(full.name), "png");
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+        showActionToast("已下载", "success");
+      } catch (err) {
+        console.error(err);
+        showActionToast("下载失败", "warn");
+      }
+    }
+
+    async function deleteProduct(id) {
+      try {
+        await boxDelete(id);
+        productSelected.delete(id);
+        await refreshProductBox();
+        showActionToast("已从成品箱删除", "warn");
+      } catch (err) {
+        console.error(err);
+        showActionToast("删除失败", "warn");
+      }
+    }
+
+    async function packProducts(ids) {
+      const list = await boxGetAll();
+      const targets = list.filter(p => ids.includes(p.id));
+      if (!targets.length) {
+        showActionToast("请先勾选成品，或箱中为空", "warn");
+        return;
+      }
+      if (typeof JSZip === "undefined") {
+        showActionToast("打包库未加载，改为逐个下载", "warn");
+        for (let i = 0; i < targets.length; i++) {
+          await downloadProduct(targets[i].id);
+          await new Promise(r => setTimeout(r, 200));
+        }
+        return;
+      }
+      try {
+        showActionToast(`正在打包 ${targets.length} 张…`, "info");
+        const zip = new JSZip();
+        const usedNames = new Set();
+        for (const p of targets) {
+          let base = sanitizeFileName(p.name);
+          let fname = base + ".png";
+          let n = 2;
+          while (usedNames.has(fname)) {
+            fname = `${base}_${n}.png`;
+            n += 1;
+          }
+          usedNames.add(fname);
+          zip.file(fname, p.blob);
+        }
+        const content = await zip.generateAsync({ type: "blob" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(content);
+        a.download = stampFilename("成品箱打包", "zip");
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        showActionToast(`已打包 ${targets.length} 张 ZIP`, "success");
+      } catch (err) {
+        console.error(err);
+        showActionToast("打包失败", "warn");
+      }
+    }
+
     document.getElementById("modeCollageBtn")?.addEventListener("click", () => setWorkMode("collage"));
     document.getElementById("modeDualBtn")?.addEventListener("click", () => setWorkMode("dual"));
     document.getElementById("poolAddBtn")?.addEventListener("click", () => document.getElementById("poolFileInput")?.click());
@@ -4851,8 +5408,46 @@
     document.getElementById("filmClearBtn2")?.addEventListener("click", () => clearFilm());
     document.getElementById("filmComposeBtn")?.addEventListener("click", () => composeAndExport());
     document.getElementById("filmComposeBtn2")?.addEventListener("click", () => composeAndExport());
+    document.getElementById("filmSaveBoxBtn")?.addEventListener("click", () => composeAndSaveToBox());
+    document.getElementById("filmSaveBoxBtn2")?.addEventListener("click", () => composeAndSaveToBox());
     document.getElementById("filmApplyCanvasBtn")?.addEventListener("click", () => composeToCanvas());
     document.getElementById("filmApplyCanvasBtn2")?.addEventListener("click", () => composeToCanvas());
+    document.getElementById("boxPackBtn")?.addEventListener("click", () => packProducts([...productSelected]));
+    document.getElementById("boxPackAllBtn")?.addEventListener("click", async () => {
+      const all = await boxGetAll();
+      packProducts(all.map(p => p.id));
+    });
+    document.getElementById("boxSelectAllBtn")?.addEventListener("click", () => {
+      if (!productCache.length) {
+        showActionToast("成品箱为空", "warn");
+        return;
+      }
+      const allSelected = productCache.every(p => productSelected.has(p.id));
+      if (allSelected) {
+        productSelected.clear();
+        showActionToast("已取消全选", "info");
+      } else {
+        productCache.forEach(p => productSelected.add(p.id));
+        showActionToast("已全选", "success");
+      }
+      renderProductList();
+    });
+    document.getElementById("boxClearBtn")?.addEventListener("click", async () => {
+      if (!productCache.length) {
+        showActionToast("成品箱已空", "info");
+        return;
+      }
+      if (!window.confirm(`确定清空成品箱全部 ${productCache.length} 张？`)) return;
+      try {
+        await boxClearAll();
+        productSelected.clear();
+        await refreshProductBox();
+        showActionToast("成品箱已清空", "warn");
+      } catch (err) {
+        console.error(err);
+        showActionToast("清空失败", "warn");
+      }
+    });
     allowDupCellsEl?.addEventListener("change", () => {
       renderPoolPickGrid();
       try { localStorage.setItem("vedio-design-allow-dup", allowDupCells() ? "1" : "0"); } catch (_) {}
@@ -4872,6 +5467,7 @@
     }
     renderFilmBoard();
     renderPoolPickGrid();
+    refreshProductBox();
   </script>
   <button id="helpFab" class="helpFab print-hide" type="button" title="快捷键帮助 (?)" aria-label="打开帮助">?</button>
   <div id="helpModal" class="helpModal" role="dialog" aria-modal="true" aria-label="快捷键帮助">
@@ -4882,11 +5478,10 @@
         <li><kbd>Ctrl</kbd>/<kbd>Shift</kbd>+点击 多选字幕框</li>
         <li><kbd>Delete</kbd> 删除选中框 · <kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤回 · <kbd>Ctrl</kbd>+<kbd>Y</kbd> 重做</li>
         <li>点左/右分镜图选格，<kbd>Enter</kbd> 应用到当前宫格</li>
-        <li><strong>顺序拼板</strong>：多图进池 → 点小格填 1→9 → 拖拽调序 → 合成导出</li>
+        <li><strong>顺序拼板</strong>：多图进池 → 点小格填 1→9 → 拖拽调序 → 合成</li>
+        <li><strong>成品箱</strong>：命名存入 · 改名 · 下载 · 勾选打包 ZIP</li>
         <li><strong>双图快修</strong>：左成品+右素材，替换/镜像/互换</li>
-        <li>允许重复用小格（默认关）；可选额外导出 9 张小图（默认关）</li>
-        <li>字幕默认关，可顶部开关（当前非主流程）</li>
-        <li>图片仅在本机处理，不上传服务器</li>
+        <li>图片仅在本机处理（IndexedDB），不上传服务器</li>
         <li>按 <kbd>?</kbd> 再次打开本帮助</li>
       </ul>
       <div class="helpActions">
