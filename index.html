@@ -2409,7 +2409,7 @@
             <button type="button" id="patchResetTfBtn" class="secondary">复位构图</button>
             <button type="button" id="patchFitContainBtn" class="secondary" title="完整显示源格（可能留边）">完整显示</button>
           </div>
-          <p class="tfh">目标格比例固定不变形。拖成品画布上的<strong>红框格</strong>平移内容，滚轮缩放；满意后点「应用到左图」锁定。</p>
+          <p class="tfh">目标格比例固定。缩小后四周为<strong>透明</strong>（不透原图）。拖红框格平移 · 滚轮缩放 · 满意后「应用到左图」锁定。</p>
         </div>
         <!-- 双图次级：镜像/互换/撤回等上移，不 sticky -->
         <div class="dualSecondaryOps" id="dualSecondaryOps">
@@ -3860,6 +3860,13 @@
       const src = gridCellRect(patch.sourceIndex, sourceW, sourceH, patch.image);
       const dst = gridCellRect(patch.targetIndex, w, h, baseImage);
       const tf = getPatchTransform(patch);
+      // 先清空目标格：缩小后四周透明，不再透出原图底
+      context.save();
+      context.beginPath();
+      context.rect(dst.x, dst.y, dst.w, dst.h);
+      context.clip();
+      context.clearRect(dst.x, dst.y, dst.w, dst.h);
+      context.restore();
       drawImageRectTransform(
         context,
         patch.image,
