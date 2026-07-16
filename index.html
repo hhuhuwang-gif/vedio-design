@@ -1623,49 +1623,21 @@
       text-align: center;
       align-items: center;
     }
-    /* 双图：高频操作钉死在侧栏最顶（滚动也不走） */
-    body.work-dual #onboard { display: none !important; }
-    body.work-dual .brand .brandGuideBtn { display: none; }
-    body.work-dual .brand p { display: none; }
-    body.work-dual .brand h1 { font-size: 17px; }
-    body.work-dual .privacyLine { display: none; }
-    body.work-dual .moreTools { margin-top: 4px; }
-    body.work-dual .topMain {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .dualStickyOps {
-      display: none;
-    }
-    body.work-dual .dualStickyOps {
-      display: block;
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      order: -100;
-      margin: -16px -16px 8px;
-      padding: 12px 14px 10px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.78) 100%);
-      backdrop-filter: saturate(180%) blur(20px);
-      -webkit-backdrop-filter: saturate(180%) blur(20px);
-      border-bottom: 1px solid rgba(60,60,67,0.1);
-      box-shadow: 0 8px 24px rgba(15,23,42,0.06);
-    }
+    /* 双图：高频按钮仅「上移」到模式切换下方，不 sticky 钉住 */
     body.work-dual .dualOpsBar {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      margin-bottom: 8px;
-      padding: 0;
-      border-radius: 0;
-      background: transparent;
+      gap: 8px;
+      margin: 0 0 8px;
+      padding: 4px;
+      border-radius: 18px;
+      background: rgba(120,120,128,0.1);
     }
     body.work-dual .dualOpsBar button {
-      min-height: 40px;
+      min-height: 42px;
       border-radius: 980px;
       font-weight: 750;
-      font-size: 12.5px;
+      font-size: 13px;
     }
     body.work-dual .dualOpsBar button.is-active {
       box-shadow: 0 0 0 3px rgba(255,149,0,0.4);
@@ -1674,8 +1646,8 @@
     body.work-dual .dualPrimaryOps {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      margin: 0;
+      gap: 8px;
+      margin: 0 0 8px;
     }
     body.work-dual .dualPrimaryOps button {
       min-height: 44px;
@@ -1684,68 +1656,28 @@
     }
     body.work-dual .dualMetaLine {
       text-align: center;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 650;
       color: var(--muted);
-      margin: 8px 0 0;
-      padding: 6px 8px;
-      border-radius: 12px;
-      background: rgba(255,255,255,0.55);
-      border: 1px solid rgba(60,60,67,0.08);
+      margin: 0 0 10px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #fff, var(--surface-2));
+      border: 1px solid var(--line);
     }
     body.work-dual .dualMetaLine strong { color: var(--primary); }
     body.work-dual .topbar {
       border-radius: var(--radius-xl);
-      display: flex;
-      flex-direction: column;
     }
     body.work-dual .workModeTabs {
-      margin-bottom: 0;
-      order: -50;
-    }
-    body.work-dual .brand {
-      order: -40;
-      padding: 0 0 2px;
-    }
-    /* 右侧预览顶栏也钉住一套高频按钮，看图时不用回左侧翻 */
-    .dualPreviewSticky {
-      display: none;
-    }
-    body.work-dual .dualPreviewSticky {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      padding: 10px 12px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.94), rgba(255,255,255,0.82));
-      backdrop-filter: saturate(180%) blur(16px);
-      -webkit-backdrop-filter: saturate(180%) blur(16px);
-      border-bottom: 1px solid rgba(60,60,67,0.1);
-      box-shadow: 0 6px 18px rgba(15,23,42,0.05);
-    }
-    body.work-dual .dualPreviewSticky button {
-      min-height: 40px;
-      font-size: 12.5px;
-      font-weight: 800;
-      padding: 8px 6px;
-    }
-    @media (max-width: 900px) {
-      body.work-dual .dualPreviewSticky {
-        grid-template-columns: 1fr 1fr;
-      }
+      margin-bottom: 4px;
     }
     body.work-collage .dualOpsBar,
     body.work-collage .dualMetaLine,
-    body.work-collage .dualPrimaryOps,
-    body.work-collage .dualStickyOps,
-    body.work-collage .dualPreviewSticky { display: none !important; }
+    body.work-collage .dualPrimaryOps { display: none !important; }
     body:not(.work-dual) .dualOpsBar,
     body:not(.work-dual) .dualMetaLine,
-    body:not(.work-dual) .dualPrimaryOps,
-    body:not(.work-dual) .dualStickyOps,
-    body:not(.work-dual) .dualPreviewSticky { display: none !important; }
+    body:not(.work-dual) .dualPrimaryOps { display: none !important; }
     .collagePanel { margin-bottom: 0; }
     .poolEmptyHint {
       width: 100%;
@@ -2420,20 +2352,6 @@
 <body class="subtitles-off work-collage">
   <main class="workspace">
     <header class="topbar">
-      <!-- 双图高频操作：钉在侧栏最顶，滚动不消失 -->
-      <div class="dualStickyOps" id="dualStickyOps">
-        <div class="dualOpsBar" id="dualOpsBar">
-          <button type="button" id="pasteLeftBtn" class="orange is-active">粘贴到左图</button>
-          <button type="button" id="pasteRightBtn" class="primary">粘贴到右图</button>
-        </div>
-        <div class="dualPrimaryOps" id="dualPrimaryOps">
-          <button type="button" id="previewPatchBtnTop" class="secondary">预览覆盖</button>
-          <button type="button" id="applyPatchBtnTop" class="success">应用到左图</button>
-          <button type="button" id="clearPatchBtnTop" class="warn">清除预览</button>
-          <button type="button" id="dualCopyResultBtnTop" class="success">复制左图结果</button>
-        </div>
-        <div class="dualMetaLine" id="dualMetaLine">基准比例：未设定 · 先放左图</div>
-      </div>
       <div id="onboard" class="onboard open" role="region" aria-label="快速开始">
         <div class="onboard-head">
           <strong>3 步开始</strong>
@@ -2456,6 +2374,19 @@
           <button type="button" id="modeCollageBtn" class="active">顺序拼板</button>
           <button type="button" id="modeDualBtn">双图快修</button>
         </div>
+
+        <!-- 双图高频：紧挨模式切换下方上移，不 sticky -->
+        <div class="dualOpsBar" id="dualOpsBar">
+          <button type="button" id="pasteLeftBtn" class="orange is-active">粘贴到左图</button>
+          <button type="button" id="pasteRightBtn" class="primary">粘贴到右图</button>
+        </div>
+        <div class="dualPrimaryOps" id="dualPrimaryOps">
+          <button type="button" id="previewPatchBtnTop" class="secondary">预览覆盖</button>
+          <button type="button" id="applyPatchBtnTop" class="success">应用到左图</button>
+          <button type="button" id="clearPatchBtnTop" class="warn">清除预览</button>
+          <button type="button" id="dualCopyResultBtnTop" class="success">复制左图结果</button>
+        </div>
+        <div class="dualMetaLine" id="dualMetaLine">基准比例：未设定 · 先放左图</div>
 
         <div id="dropzone" class="dropzone">
           <div>
