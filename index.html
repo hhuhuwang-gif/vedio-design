@@ -1752,6 +1752,123 @@
       place-items: center;
       padding: 20px;
     }
+    /* 给别人看的设计说明弹窗 */
+    .guideModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10050;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      place-items: center;
+      padding: 16px;
+    }
+    .guideModal.open { display: grid; }
+    .guideCard {
+      width: min(440px, 100%);
+      max-height: min(86vh, 640px);
+      overflow: auto;
+      background: #fff;
+      border-radius: 28px;
+      box-shadow: 0 24px 64px rgba(15, 23, 42, 0.22);
+      padding: 22px 20px 16px;
+      text-align: center;
+    }
+    .guideCard h3 {
+      margin: 0 0 6px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+    .guideCard .guideSub {
+      margin: 0 0 14px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      line-height: 1.45;
+    }
+    .guideList {
+      text-align: left;
+      display: grid;
+      gap: 10px;
+      margin: 0 0 14px;
+    }
+    .guideItem {
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #f8f9fc, #f2f4f8);
+      border: 1px solid var(--line);
+    }
+    .guideItem strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+    .guideItem p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--ink);
+      line-height: 1.5;
+      font-weight: 500;
+    }
+    .guideItem kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(28,28,30,0.08);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .guideActions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .guideActions button {
+      min-height: 42px;
+      border-radius: 980px;
+      font-weight: 750;
+      font-size: 13px;
+    }
+    .guideActions .full {
+      grid-column: 1 / -1;
+    }
+    .guideFab {
+      position: fixed;
+      right: 18px;
+      bottom: max(72px, env(safe-area-inset-bottom) + 56px);
+      z-index: 40;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 0;
+      background: rgba(28, 28, 30, 0.9);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 750;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.2);
+      cursor: pointer;
+    }
+    .guideFab:hover { filter: brightness(1.08); }
+    .brandGuideBtn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 6px;
+      min-height: 32px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(0,122,255,0.25);
+      background: rgba(0,122,255,0.1);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 750;
+      cursor: pointer;
+    }
     .nameModal.open { display: grid; }
     .nameCard {
       width: min(400px, 100%);
@@ -1975,7 +2092,8 @@
       <div class="topMain">
         <div class="brand">
           <h1>即梦九宫格拼板</h1>
-          <p>多图挑格 · 1→9 成片 · 拖拽调序<span class="versionTag">v1.6.1</span></p>
+          <p>多图挑格 · 1→9 成片 · 双图快修 · 记忆箱<span class="versionTag">v1.8</span></p>
+          <button type="button" class="brandGuideBtn" id="openGuideBtn">给别人看 · 用法说明</button>
         </div>
 
         <div class="workModeTabs" role="tablist">
@@ -2379,6 +2497,48 @@
   </footer>
 
   <div id="actionToast" class="actionToast" role="status" aria-live="polite"></div>
+
+  <!-- 给别人看的设计/用法说明 -->
+  <div id="guideModal" class="guideModal" role="dialog" aria-modal="true" aria-label="用法说明">
+    <div class="guideCard">
+      <h3>即梦九宫格工具 · 怎么用</h3>
+      <p class="guideSub">本地浏览器处理，图片不上传。发给同事可直接打开链接使用。</p>
+      <div class="guideList">
+        <div class="guideItem">
+          <strong>① 两种模式</strong>
+          <p><b>顺序拼板</b>：多张九宫格里挑满意的格子，按 1→9 拼成一张新图。<br>
+          <b>双图快修</b>：左放较完美成品、右放素材，点格替换 / 镜像 / 互换。</p>
+        </div>
+        <div class="guideItem">
+          <strong>② 顺序拼板（组最优九宫格）</strong>
+          <p>粘贴多张进素材池 → 点小格自动填成片 → 拖槽调序 → <b>复制成片</b> 或存入记忆箱。<br>
+          小格右下角 🔍 可放大查瑕疵。</p>
+        </div>
+        <div class="guideItem">
+          <strong>③ 双图快修（修一张到满意）</strong>
+          <p>左右两大区直接拖图 / Ctrl+V。左图定基准比例，替换自动 cover 对齐。<br>
+          快捷键：<kbd>Z</kbd> 放大左格 · <kbd>X</kbd> 放大右格 · <kbd>V</kbd> 放大成品 · <kbd>Shift</kbd>+<kbd>C</kbd> 复制结果。<br>
+          成品区有大 🔍，双击画布也能放大。</p>
+        </div>
+        <div class="guideItem">
+          <strong>④ 记忆箱（回看复制过的图）</strong>
+          <p>复制成功会自动记一笔。可改名、再复制、放大查看。可勾选「仅显示今天」。<br>
+          一般直接复制进剪映即可，ZIP 打包是可选。</p>
+        </div>
+        <div class="guideItem">
+          <strong>⑤ 隐私</strong>
+          <p>全部在你自己的浏览器里完成，不上传服务器。刷新后记忆箱仍在本机。</p>
+        </div>
+      </div>
+      <div class="guideActions">
+        <button type="button" id="guideCopyLinkBtn" class="orange">复制分享文案</button>
+        <button type="button" id="guideCloseBtn" class="secondary">知道了</button>
+        <button type="button" id="guideDontShowBtn" class="secondary full">下次不再自动弹出</button>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" class="guideFab print-hide" id="guideFab" title="用法说明">用法</button>
 
   <!-- 命名弹层 -->
   <div id="nameModal" class="nameModal" role="dialog" aria-modal="true" aria-label="命名记忆图">
@@ -5082,8 +5242,75 @@
         if (location.protocol.startsWith("http") && /github\.io$/i.test(location.hostname)) {
           return location.href.split("#")[0].replace(/index\.html$/i, "");
         }
+        if (location.protocol.startsWith("http")) {
+          return location.href.split("#")[0].replace(/index\.html$/i, "");
+        }
       } catch (_) { /* ignore */ }
       return SHARE_URL_DEFAULT;
+    }
+
+    /* —— 给别人看的用法弹窗 —— */
+    const GUIDE_LS = "vedio-design-guide-dismissed";
+    function openGuideModal() {
+      document.getElementById("guideModal")?.classList.add("open");
+    }
+    function closeGuideModal({ remember = false } = {}) {
+      document.getElementById("guideModal")?.classList.remove("open");
+      if (remember) {
+        try { localStorage.setItem(GUIDE_LS, "1"); } catch (_) {}
+      }
+    }
+    async function copyGuideShareText() {
+      const url = getShareUrl();
+      const text = [
+        "【即梦九宫格工具】打开即用（本地处理，不上传）",
+        url,
+        "",
+        "两种模式：",
+        "1）顺序拼板：多张九宫格挑格 → 按 1→9 拼新图 → 复制成片",
+        "2）双图快修：左成品 + 右素材 → 点格替换/镜像 → 复制结果",
+        "",
+        "双图快捷：Z 放大左格 · X 放大右格 · V 放大成品 · Shift+C 复制",
+        "记忆箱可回看复制过的图；🔍 可放大查瑕疵。",
+        "",
+        "点页面「给别人看 · 用法说明」可再看图文介绍。"
+      ].join("\n");
+      try {
+        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+        else {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        showActionToast("分享文案已复制，可发给别人", "success");
+      } catch (err) {
+        console.error(err);
+        showActionToast("复制失败，请手动复制链接", "warn");
+      }
+    }
+    function wireGuideModal() {
+      document.getElementById("openGuideBtn")?.addEventListener("click", openGuideModal);
+      document.getElementById("guideFab")?.addEventListener("click", openGuideModal);
+      document.getElementById("guideCloseBtn")?.addEventListener("click", () => closeGuideModal({ remember: false }));
+      document.getElementById("guideDontShowBtn")?.addEventListener("click", () => {
+        closeGuideModal({ remember: true });
+        showActionToast("已关闭自动弹出，可随时点「用法」", "info");
+      });
+      document.getElementById("guideCopyLinkBtn")?.addEventListener("click", () => copyGuideShareText());
+      document.getElementById("guideModal")?.addEventListener("click", e => {
+        if (e.target && e.target.id === "guideModal") closeGuideModal({ remember: false });
+      });
+      // 首次打开自动弹出（未点过「下次不再」）
+      try {
+        if (localStorage.getItem(GUIDE_LS) !== "1") {
+          setTimeout(() => openGuideModal(), 500);
+        }
+      } catch (_) {
+        setTimeout(() => openGuideModal(), 500);
+      }
     }
 
     function setHideExtras(hide, { silent = false } = {}) {
@@ -5219,7 +5446,7 @@
 
     document.getElementById("demoBtn")?.addEventListener("click", () => loadDemoTrial());
     document.getElementById("jimengPresetBtn")?.addEventListener("click", () => applyJimengPreset());
-    document.getElementById("shareCopyBtn")?.addEventListener("click", () => copyShareText());
+    document.getElementById("shareCopyBtn")?.addEventListener("click", () => copyGuideShareText());
     document.getElementById("hideExtrasToggle")?.addEventListener("change", e => {
       setHideExtras(!!e.target.checked);
       savePrefs();
@@ -6677,6 +6904,7 @@
     renderPoolPickGrid();
     refreshProductBox();
     wireZoomLightbox();
+    wireGuideModal();
   </script>
   <button id="helpFab" class="helpFab print-hide" type="button" title="快捷键帮助 (?)" aria-label="打开帮助">?</button>
   <div id="helpModal" class="helpModal" role="dialog" aria-modal="true" aria-label="快捷键帮助">
