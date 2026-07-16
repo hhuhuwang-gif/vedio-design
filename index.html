@@ -2699,19 +2699,12 @@
 
     <section class="layout">
       <section class="previewWrap">
-        <!-- 右侧也钉一套高频按钮：看图时不用回左侧翻 -->
-        <div class="dualPreviewSticky" id="dualPreviewSticky">
-          <button type="button" id="previewPatchBtnRight" class="secondary">预览覆盖</button>
-          <button type="button" id="applyPatchBtnRight" class="success">应用到左图</button>
-          <button type="button" id="clearPatchBtnRight" class="warn">清除预览</button>
-          <button type="button" id="dualCopyResultBtnRight" class="success">复制结果</button>
-        </div>
         <div class="previewHeader">
           <strong id="previewHeaderTitle">成片板 · 顺序 1→9</strong>
           <span id="previewHeaderHint">点素材小格填入下一空位；拖拽槽位可调序</span>
         </div>
         <div class="dualOnly dualStageHint" style="text-align:center;padding:8px 12px 0;font-size:12px;font-weight:650;color:var(--muted);">
-          顶栏操作：预览 / 应用 / 清除 / 复制 · 图区 Z/X/V 放大
+          左侧上方：预览 / 应用 / 清除 / 复制 · 图区 Z/X/V 放大
         </div>
         <!-- 顺序拼板成片 3×3 -->
         <div class="collageOnly" id="filmBoardWrap">
@@ -4988,9 +4981,7 @@
     document.getElementById("deleteBoxBtn").addEventListener("click", deleteSelectedBox);
     document.getElementById("previewPatchBtn")?.addEventListener("click", previewCellPatch);
     document.getElementById("previewPatchBtnTop")?.addEventListener("click", previewCellPatch);
-    document.getElementById("previewPatchBtnRight")?.addEventListener("click", previewCellPatch);
     document.getElementById("applyPatchBtnTop")?.addEventListener("click", applyCellPatch);
-    document.getElementById("applyPatchBtnRight")?.addEventListener("click", applyCellPatch);
     const clearPreviewFn = () => {
       cellPatch = null;
       internalSwapSelection.target = [];
@@ -5002,9 +4993,7 @@
     };
     document.getElementById("clearPatchBtn")?.addEventListener("click", clearPreviewFn);
     document.getElementById("clearPatchBtnTop")?.addEventListener("click", clearPreviewFn);
-    document.getElementById("clearPatchBtnRight")?.addEventListener("click", clearPreviewFn);
     document.getElementById("dualCopyResultBtnTop")?.addEventListener("click", () => copyDualLeftResult());
-    document.getElementById("dualCopyResultBtnRight")?.addEventListener("click", () => copyDualLeftResult());
     document.getElementById("applyPatchBtn")?.addEventListener("click", applyCellPatch);
     mirrorTargetCellBtn.addEventListener("click", () => applyCellMirror("target"));
     mirrorDonorCellBtn.addEventListener("click", () => applyCellMirror("donor"));
