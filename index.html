@@ -783,9 +783,9 @@
       background-position: 0 0, 0 12px, 12px -12px, -12px 0;
       min-height: 240px;
     }
-    body.work-collage .canvasScroller {
-      min-height: 200px;
-      max-height: 36vh;
+    /* 顺序拼板：主舞台是成片九宫格，隐藏共用画板（避免像「双图底下又一块」） */
+    body.work-collage #canvasScroller {
+      display: none !important;
     }
     /* dual canvas rules defined in dual section below */
     canvas {
@@ -2415,7 +2415,6 @@
     .stackButtons { justify-items: stretch; }
     .stackButtons button { border-radius: 980px; font-size: 13px; min-height: 40px; }
     @media (max-width: 1180px) {
-      body.work-collage .canvasScroller { max-height: none; min-height: 180px; }
       .filmBoard { max-width: 520px; }
     }
 
@@ -3014,7 +3013,7 @@
           </div>
           <div class="stackButtons" style="margin-top:8px;">
             <button id="filmComposeBtn" class="secondary" type="button">下载 PNG</button>
-            <button id="filmApplyCanvasBtn" class="primary" type="button">合成到画布</button>
+            <button id="filmApplyCanvasBtn" class="primary collage-hide-apply" type="button" hidden>合成到画布</button>
           </div>
           <div class="stackButtons" style="margin-top:8px;">
             <button id="filmZoomBtn" class="secondary" type="button">放大预览成片</button>
@@ -3212,7 +3211,7 @@
             <button id="filmSaveBoxBtn2" class="orange" type="button">存入记忆箱</button>
             <button id="filmZoomBtn2" class="secondary" type="button">放大预览</button>
             <button id="filmComposeBtn2" class="secondary" type="button">下载 PNG</button>
-            <button id="filmApplyCanvasBtn2" class="primary" type="button">到画布</button>
+            <button id="filmApplyCanvasBtn2" class="primary collage-hide-apply" type="button" hidden>到画布</button>
             <button id="filmClearBtn2" class="secondary" type="button">清空</button>
           </div>
           <div class="filmStatus" id="filmStatus">成片 0/9 · 点左侧素材格开始填充</div>
@@ -3247,7 +3246,7 @@
           <div id="canvasEmpty" class="canvasEmpty show" aria-hidden="false">
             <div class="icon" aria-hidden="true">⊞</div>
             <strong id="canvasEmptyTitle">还没有结果图</strong>
-            <span id="canvasEmptyDesc">双图快修：先放左右图再替换；顺序拼板：拼满后复制/到画布</span>
+            <span id="canvasEmptyDesc">双图快修：先放左右图再替换 · 预览后拖/缩放构图再应用</span>
           </div>
           <div class="dualOnly dualCanvasHint">左图成品居中显示 · 大 🔍 放大查瑕疵 · Shift+C 复制</div>
           <div class="resultToolbar dualOnly" id="resultToolbar">
@@ -7353,7 +7352,8 @@
         ensureSubtitleBoxes();
         syncBaseImageUi();
         render();
-        showActionToast("顺序拼板已合成到画布（未写入双图）· 可复制/导出", "success");
+        // 拼板主舞台已是成片板，不再依赖底部画布；此路径仅作备份
+        showActionToast("已合成备份 · 日常请直接「复制成片 / 下载 / 记忆箱」", "success");
       };
       img.src = c.toDataURL("image/png");
     }
