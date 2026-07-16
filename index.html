@@ -1153,28 +1153,66 @@
     body.work-dual .pasteHintBar { display: none !important; }
     body.work-dual .privacyLine { margin-top: 4px; font-size: 11px; text-align: center; }
     body.work-dual .topActions { grid-template-columns: 1fr 1fr; }
+    body.work-dual .previewWrap {
+      max-height: calc(100dvh - 28px);
+      overflow: auto;
+    }
     body.work-dual .comparePreviewArea {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      padding: 12px;
+      gap: 10px;
+      padding: 10px 12px 8px;
       background: linear-gradient(180deg, #f8f9fc 0%, #eef1f6 100%);
       border-bottom: 1px solid var(--line);
       flex: 0 0 auto;
     }
     body.work-dual .comparePreviewCard {
+      position: relative;
       min-height: 0;
       border-radius: var(--radius-lg);
-      overflow: hidden;
+      overflow: visible;
       box-shadow: var(--shadow-soft);
+      background: var(--surface-solid);
+    }
+    /* 标题改为悬浮胶囊，不占高度、不压死整图顶部 */
+    body.work-dual .comparePreviewTitle {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 8;
+      width: max-content;
+      max-width: calc(100% - 72px);
+      margin: 0;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(28, 28, 30, 0.48);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: none;
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      pointer-events: none;
+      text-align: center;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+    }
+    body.work-dual .comparePreviewTitle span {
+      display: none; /* 缩短文案，少挡图 */
     }
     body.work-dual .comparePreviewBody {
-      min-height: min(46vh, 420px);
-      max-height: min(52vh, 520px);
+      min-height: min(34vh, 320px);
+      max-height: min(38vh, 360px);
       aspect-ratio: 1 / 1;
       width: 100%;
-      padding: 10px;
+      padding: 6px;
       cursor: copy;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    body.has-base-image.work-dual .comparePreviewBody {
+      min-height: min(30vh, 280px);
+      max-height: min(34vh, 320px);
     }
     body.work-dual .comparePreviewBody.has-image { cursor: cell; }
     body.work-dual .comparePreviewBody.active-paste-zone {
@@ -1182,9 +1220,69 @@
       outline-offset: -3px;
       box-shadow: inset 0 0 0 2px rgba(255,149,0,0.25);
     }
+    body.work-dual .previewImageStack {
+      max-height: 100%;
+      border-radius: 12px;
+    }
+    body.work-dual .previewImageStack img {
+      max-height: min(32vh, 300px);
+    }
+    /* 画布成品：可完整下滑查看，不再卡死 26vh */
     body.work-dual .canvasScroller {
-      min-height: 140px;
-      max-height: 26vh;
+      min-height: 180px;
+      max-height: none;
+      flex: 1 1 auto;
+      padding: 12px 12px 20px;
+      align-items: flex-start;
+    }
+    body.has-base-image.work-dual .canvasScroller {
+      min-height: min(42vh, 520px);
+    }
+    body.work-dual #canvas {
+      width: min(100%, 720px);
+      max-width: 100%;
+      height: auto;
+    }
+    body.work-dual .previewHeader {
+      padding: 8px 12px 6px;
+    }
+    body.work-dual .dualStageHint {
+      padding: 4px 12px 6px !important;
+      font-size: 11px !important;
+    }
+    .dualCardZoom {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 9;
+      width: 34px;
+      height: 34px;
+      min-height: 0;
+      padding: 0;
+      border-radius: 999px;
+      border: 0;
+      background: rgba(28,28,30,0.72);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: zoom-in;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    body.work-dual .comparePreviewCard.has-img .dualCardZoom,
+    body.work-dual .comparePreviewBody.has-image ~ .dualCardZoom,
+    body.work-dual .comparePreviewCard:has(.has-image) .dualCardZoom {
+      display: grid;
+    }
+    .dualCardZoom:hover { background: rgba(0,122,255,0.9); filter: none; transform: scale(1.05); }
+    body.work-dual .cellSelectGlow {
+      cursor: zoom-in;
+      pointer-events: auto;
+    }
+    body.work-dual .cellSelectGlow .cellNo {
+      pointer-events: none;
     }
     body.work-dual .dualOpsBar {
       display: grid;
@@ -2000,7 +2098,7 @@
         </div>
         <div class="quickBlock dualOnly">
           <div class="quickTitle">最快用法 · 双图快修</div>
-          <p class="mini">① 左成品右素材 ② 点格替换/镜像/互换 ③ 导出。多图挑最优九格请用「顺序拼板」。</p>
+          <p class="mini">① 左右投放 ② 点格 🔍/Z/X 查瑕疵 ③ 应用 ④ 复制左图结果。快捷：Z 左格 · X 右格 · Shift+C 复制结果</p>
         </div>
       </div>
       <aside class="sidePanel">
@@ -2063,7 +2161,7 @@
           <span id="previewHeaderHint">点素材小格填入下一空位；拖拽槽位可调序</span>
         </div>
         <div class="dualOnly dualStageHint" style="text-align:center;padding:8px 12px 0;font-size:12px;font-weight:650;color:var(--muted);">
-          点选下方左/右大图投放 · 也可点顶栏「粘贴到左/右」· 空图时 Ctrl+V 贴到当前高亮侧
+          左/右大图投放 · Ctrl+V 贴高亮侧 · 🔍 或 Z/X 放大当前格 · 点黄框也可放大
         </div>
         <!-- 顺序拼板成片 3×3 -->
         <div class="collageOnly" id="filmBoardWrap">
@@ -2079,34 +2177,39 @@
           <div class="filmStatus" id="filmStatus">成片 0/9 · 点左侧素材格开始填充</div>
         </div>
         <div class="comparePreviewArea dualOnly">
-          <div class="comparePreviewCard">
-            <div class="comparePreviewTitle">左 · 目标底图 <span>定基准比例 · 点此粘贴</span></div>
+          <div class="comparePreviewCard" id="targetPreviewCard">
+            <div class="comparePreviewTitle">左 · 目标底图</div>
+            <button type="button" class="dualCardZoom" id="zoomTargetCardBtn" title="放大当前左格 (Z)">🔍</button>
             <div id="bigTargetPreviewBody" class="comparePreviewBody active-paste-zone">
               <div class="previewImageStack" id="targetImageStack">
                 <img id="bigTargetPreviewImg" alt="">
                 <div id="targetGridLines" class="previewGridLines" aria-hidden="true"></div>
                 <div id="targetCellGlow" class="cellSelectGlow"><span class="cellNo">1</span></div>
               </div>
-              <div class="compareEmpty">拖入 / 双击上传 / Ctrl+V<br><strong>较完美成品（基准）</strong></div>
+              <div class="compareEmpty">拖入 / 双击上传 / Ctrl+V<br><strong>目标底图</strong></div>
             </div>
           </div>
-          <div class="comparePreviewCard">
-            <div class="comparePreviewTitle">右 · 素材图 <span>点格取分镜 · 点此粘贴</span></div>
+          <div class="comparePreviewCard" id="donorPreviewCard">
+            <div class="comparePreviewTitle">右 · 素材图</div>
+            <button type="button" class="dualCardZoom" id="zoomDonorCardBtn" title="放大当前右格 (X)">🔍</button>
             <div id="bigDonorPreviewBody" class="comparePreviewBody">
               <div class="previewImageStack" id="donorImageStack">
                 <img id="bigDonorPreviewImg" alt="">
                 <div id="donorGridLines" class="previewGridLines" aria-hidden="true"></div>
                 <div id="donorCellGlow" class="cellSelectGlow"><span class="cellNo">1</span></div>
               </div>
-              <div class="compareEmpty">拖入 / 双击上传 / Ctrl+V<br><strong>要替换的素材</strong></div>
+              <div class="compareEmpty">拖入 / 双击上传 / Ctrl+V<br><strong>素材</strong></div>
             </div>
           </div>
         </div>
         <div id="canvasScroller" class="canvasScroller">
           <div id="canvasEmpty" class="canvasEmpty show" aria-hidden="false">
             <div class="icon" aria-hidden="true">⊞</div>
-            <strong>还没有九宫格图</strong>
-            <span>从即梦导出 3×3 后拖到左侧，或点「一键试用示例」。图只在本机处理，不上传。</span>
+            <strong id="canvasEmptyTitle">还没有结果图</strong>
+            <span id="canvasEmptyDesc">双图快修：先放左右图再替换；顺序拼板：拼满后复制/到画布</span>
+          </div>
+          <div class="dualOnly dualCanvasHint" style="width:100%;text-align:center;font-size:11px;font-weight:650;color:var(--muted);padding:0 8px 8px;">
+            下方为左图成品（可完整滚动查看）· 点 🔍 或按 Z/X 放大当前格
           </div>
           <canvas id="canvas" width="1080" height="1920"></canvas>
         </div>
@@ -3615,6 +3718,15 @@
         empty.classList.toggle("show", !baseImage);
         empty.setAttribute("aria-hidden", baseImage ? "true" : "false");
       }
+      // 双图：有结果图时滚到画布，方便看完整成品
+      if (baseImage && document.body.classList.contains("work-dual")) {
+        const sc = document.getElementById("canvasScroller");
+        if (sc) {
+          requestAnimationFrame(() => {
+            try { sc.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_) {}
+          });
+        }
+      }
     }
 
     function handleImageFile(file) {
@@ -3789,7 +3901,12 @@
       setDualBaseFromImage(patchedCanvas);
       render();
       updateCellGlow("target");
-      showActionToast("已应用并锁定当前替换，可继续下一格", "success");
+      showActionToast("已应用 · 下方可看完整成品 · Shift+C 复制", "success");
+      // 应用后滚到成品画布，避免「下滑看不全」
+      requestAnimationFrame(() => {
+        const sc = document.getElementById("canvasScroller");
+        if (sc) try { sc.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_) {}
+      });
     }
 
     function applyCellMirror(type) {
@@ -4029,6 +4146,35 @@
       setPasteTarget("donor", { silent: true });
       selectCellFromPreview(event, "donor");
     });
+    // 中键 / Alt+点击：立刻放大当前点中的格
+    bigTargetPreviewBody.addEventListener("auxclick", event => {
+      if (event.button !== 1) return;
+      event.preventDefault();
+      setPasteTarget("base", { silent: true });
+      selectCellFromPreview(event, "target");
+      zoomDualSelectedCell("target");
+    });
+    bigDonorPreviewBody.addEventListener("auxclick", event => {
+      if (event.button !== 1) return;
+      event.preventDefault();
+      setPasteTarget("donor", { silent: true });
+      selectCellFromPreview(event, "donor");
+      zoomDualSelectedCell("donor");
+    });
+    bigTargetPreviewBody.addEventListener("click", event => {
+      if (!event.altKey) return;
+      event.preventDefault();
+      setPasteTarget("base", { silent: true });
+      selectCellFromPreview(event, "target");
+      zoomDualSelectedCell("target");
+    }, true);
+    bigDonorPreviewBody.addEventListener("click", event => {
+      if (!event.altKey) return;
+      event.preventDefault();
+      setPasteTarget("donor", { silent: true });
+      selectCellFromPreview(event, "donor");
+      zoomDualSelectedCell("donor");
+    }, true);
     bigTargetPreviewBody.addEventListener("dblclick", () => {
       setPasteTarget("base", { silent: true });
       targetImageInput?.click();
@@ -6288,8 +6434,44 @@
     });
     document.getElementById("zoomTargetCellBtn")?.addEventListener("click", () => zoomDualSelectedCell("target"));
     document.getElementById("zoomDonorCellBtn")?.addEventListener("click", () => zoomDualSelectedCell("donor"));
+    document.getElementById("zoomTargetCardBtn")?.addEventListener("click", e => {
+      e.stopPropagation();
+      zoomDualSelectedCell("target");
+    });
+    document.getElementById("zoomDonorCardBtn")?.addEventListener("click", e => {
+      e.stopPropagation();
+      zoomDualSelectedCell("donor");
+    });
+    // 点黄/青选框直接放大（更快捷）
+    targetCellGlow?.addEventListener("click", e => {
+      e.stopPropagation();
+      zoomDualSelectedCell("target");
+    });
+    donorCellGlow?.addEventListener("click", e => {
+      e.stopPropagation();
+      zoomDualSelectedCell("donor");
+    });
     document.getElementById("dualCopyResultBtn")?.addEventListener("click", () => copyDualLeftResult());
     document.getElementById("dualSaveMemoryBtn")?.addEventListener("click", () => saveDualLeftToMemory());
+    // 双图快捷键：Z 左格放大 · X 右格放大 · Shift+C 复制左图结果
+    document.addEventListener("keydown", e => {
+      if (!document.body.classList.contains("work-dual")) return;
+      const t = e.target;
+      if (t && ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) return;
+      if (document.getElementById("zoomLightbox")?.classList.contains("open")) return;
+      if (document.getElementById("nameModal")?.classList.contains("open")) return;
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        zoomDualSelectedCell("target");
+      } else if (k === "x" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        zoomDualSelectedCell("donor");
+      } else if (k === "c" && e.shiftKey && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        copyDualLeftResult();
+      }
+    });
     document.getElementById("boxClearBtn")?.addEventListener("click", async () => {
       if (!productCache.length) {
         showActionToast("记忆箱已空", "info");
