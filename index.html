@@ -1674,6 +1674,18 @@
       font-weight: 800;
       font-size: 13px;
     }
+    /* 双图次级操作：同样上移到顶栏，不 sticky */
+    body.work-dual .dualSecondaryOps {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 0 0 8px;
+    }
+    body.work-dual .dualSecondaryOps button {
+      min-height: 40px;
+      font-weight: 750;
+      font-size: 12px;
+    }
     body.work-dual .dualMetaLine {
       text-align: center;
       font-size: 12px;
@@ -1694,10 +1706,12 @@
     }
     body.work-collage .dualOpsBar,
     body.work-collage .dualMetaLine,
-    body.work-collage .dualPrimaryOps { display: none !important; }
+    body.work-collage .dualPrimaryOps,
+    body.work-collage .dualSecondaryOps { display: none !important; }
     body:not(.work-dual) .dualOpsBar,
     body:not(.work-dual) .dualMetaLine,
-    body:not(.work-dual) .dualPrimaryOps { display: none !important; }
+    body:not(.work-dual) .dualPrimaryOps,
+    body:not(.work-dual) .dualSecondaryOps { display: none !important; }
     .collagePanel { margin-bottom: 0; }
     .poolEmptyHint {
       width: 100%;
@@ -2406,6 +2420,17 @@
           <button type="button" id="clearPatchBtnTop" class="warn">清除预览</button>
           <button type="button" id="dualCopyResultBtnTop" class="success">复制左图结果</button>
         </div>
+        <!-- 双图次级：镜像/互换/撤回等上移，不 sticky -->
+        <div class="dualSecondaryOps" id="dualSecondaryOps">
+          <button id="dualSaveMemoryBtn" class="orange" type="button">左图存记忆箱</button>
+          <button id="undoLastChangeBtn" class="secondary" type="button">撤回</button>
+          <button id="mirrorTargetCellBtn" class="success" type="button">镜像左格</button>
+          <button id="mirrorDonorCellBtn" class="success" type="button">镜像右格</button>
+          <button id="swapTargetCellsBtn" class="success" type="button">左图内互换</button>
+          <button id="swapDonorCellsBtn" class="success" type="button">右图内互换</button>
+          <button id="redoLastChangeBtn" class="secondary" type="button">重做</button>
+          <button id="exportCellBtn" class="secondary" type="button">导出小分镜</button>
+        </div>
         <div class="dualMetaLine" id="dualMetaLine">基准比例：未设定 · 先放左图</div>
 
         <div id="dropzone" class="dropzone">
@@ -2604,28 +2629,12 @@
               </select>
             </div>
           </div>
-          <!-- 主操作已置顶 dualPrimaryOps；此处保留同 ID 供兼容 + 次要操作 -->
+          <!-- 主/次操作已上移 dualPrimaryOps + dualSecondaryOps；此处保留隐藏 ID 供兼容 -->
           <button id="previewPatchBtn" type="button" class="hidden-file" tabindex="-1" aria-hidden="true">预览</button>
           <button id="applyPatchBtn" type="button" class="hidden-file" tabindex="-1" aria-hidden="true">应用</button>
           <button id="clearPatchBtn" type="button" class="hidden-file" tabindex="-1" aria-hidden="true">清除</button>
           <button id="dualCopyResultBtn" type="button" class="hidden-file" tabindex="-1" aria-hidden="true">复制</button>
-          <div class="stackButtons" style="margin-top:8px;">
-            <button id="dualSaveMemoryBtn" class="orange" type="button">左图存记忆箱</button>
-            <button id="undoLastChangeBtn" class="secondary" type="button">撤回</button>
-          </div>
-          <div class="stackButtons" style="margin-top:8px;">
-            <button id="mirrorTargetCellBtn" class="success" type="button">镜像左格</button>
-            <button id="mirrorDonorCellBtn" class="success" type="button">镜像右格</button>
-          </div>
-          <div class="stackButtons" style="margin-top:8px;">
-            <button id="swapTargetCellsBtn" class="success" type="button">左图内互换</button>
-            <button id="swapDonorCellsBtn" class="success" type="button">右图内互换</button>
-          </div>
-          <div class="stackButtons" style="margin-top:8px;">
-            <button id="redoLastChangeBtn" class="secondary" type="button">重做</button>
-            <button id="exportCellBtn" class="secondary" type="button">导出小分镜</button>
-          </div>
-          <div class="cellPatchHint" id="cellPatchHint">顶部：预览 / 应用 / 清除 / 复制。点右侧大图选格；Z/X/V 放大。</div>
+          <div class="cellPatchHint" id="cellPatchHint">顶部：预览/应用/复制 · 镜像/互换/撤回 · 点右侧大图选格；Z/X/V 放大。</div>
         </div>
 
         <div class="quickBlock dualHide">
