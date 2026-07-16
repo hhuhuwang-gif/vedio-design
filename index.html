@@ -2262,6 +2262,12 @@
       cursor: grab;
       box-shadow: 0 6px 18px rgba(0,122,255,0.12);
     }
+    .filmSlot.filled.is-editing {
+      border-color: #ff9500;
+      box-shadow: 0 0 0 3px rgba(255,149,0,0.35), 0 8px 22px rgba(255,149,0,0.18);
+      cursor: grab;
+    }
+    .filmSlot.filled.is-editing.is-panning { cursor: grabbing; }
     .filmSlot.drag-over {
       border-color: #ffcc00;
       background: rgba(255,204,0,0.1);
@@ -2269,6 +2275,45 @@
     }
     .filmSlot canvas, .filmSlot img {
       width: 100%; height: 100%; object-fit: cover; display: block;
+      /* 透明底可见：浅棋盘格 */
+      background:
+        linear-gradient(45deg, #e8eaef 25%, transparent 25%),
+        linear-gradient(-45deg, #e8eaef 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e8eaef 75%),
+        linear-gradient(-45deg, transparent 75%, #e8eaef 75%);
+      background-size: 12px 12px;
+      background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+      background-color: #f7f8fa;
+    }
+    .filmTransformBar {
+      display: none;
+      max-width: 640px;
+      margin: 0 auto 6px;
+      width: 100%;
+      padding: 10px clamp(12px, 3vw, 28px);
+      border-radius: 16px;
+      background: linear-gradient(165deg, rgba(255,149,0,0.12), rgba(255,255,255,0.7));
+      border: 1px solid rgba(255,149,0,0.28);
+    }
+    body.work-collage .filmTransformBar.is-active { display: block; }
+    .filmTransformBar .ftt {
+      font-size: 12px; font-weight: 800; color: var(--ink); margin: 0 0 8px;
+    }
+    .filmTransformBar .ftr {
+      display: grid;
+      grid-template-columns: auto 1fr auto auto;
+      gap: 6px;
+      align-items: center;
+    }
+    .filmTransformBar .ftr button {
+      min-height: 36px; padding: 0 12px; font-size: 12px; font-weight: 750; border-radius: 980px;
+    }
+    .filmTransformBar input[type="range"] { width: 100%; accent-color: var(--primary); }
+    .filmTransformBar .fth {
+      margin: 8px 0 0; font-size: 11px; font-weight: 600; color: var(--muted); line-height: 1.4;
+    }
+    .filmTransformBar .ftScaleLabel {
+      font-size: 11px; font-weight: 800; color: var(--primary); min-width: 42px; text-align: center;
     }
     .filmSlot .slotNo {
       position: absolute; left: 50%; top: 8px;
@@ -2728,6 +2773,21 @@
         </div>
         <!-- 顺序拼板成片 3×3 -->
         <div class="collageOnly" id="filmBoardWrap">
+          <div class="filmTransformBar" id="filmTransformBar" aria-label="成片格自由变换">
+            <div class="ftt">成片格构图 · 第 <span id="filmEditSlotNo">-</span> 格 · 滚轮缩放 · 拖格内平移</div>
+            <div class="ftr">
+              <button type="button" id="filmZoomOutBtn" class="secondary">缩小 −</button>
+              <input id="filmScaleRange" type="range" min="40" max="320" value="100" step="1">
+              <span class="ftScaleLabel" id="filmScaleLabel">100%</span>
+              <button type="button" id="filmZoomInBtn" class="secondary">放大 +</button>
+            </div>
+            <div class="ftr" style="margin-top:6px;grid-template-columns:1fr 1fr 1fr;">
+              <button type="button" id="filmResetTfBtn" class="secondary">复位构图</button>
+              <button type="button" id="filmFitContainBtn" class="secondary">完整显示</button>
+              <button type="button" id="filmDoneEditBtn" class="success">完成调整</button>
+            </div>
+            <p class="fth">点成片格进入调整：目标格仍是正方形；缩小后四周透明（不透其它图）。拖格内平移 · 拖序号可调序。</p>
+          </div>
           <div id="filmBoard" class="filmBoard" aria-label="成片九宫格"></div>
           <div class="filmActions">
             <button id="filmCopyBtn2" class="success" type="button">复制成片</button>
@@ -4539,6 +4599,7 @@
       }
       readImageFile(file, img => {
           baseImage = img;
+          baseImageSource = "dual";
           outputW = img.naturalWidth || img.width;
           outputH = img.naturalHeight || img.height;
           cellPatch = null;
@@ -4702,6 +4763,7 @@
       pushImageUndoState();
       const lockedDataUrl = patchedCanvas.toDataURL("image/png");
       baseImage = patchedCanvas;
+      baseImageSource = "dual";
       outputW = patchedCanvas.width;
       outputH = patchedCanvas.height;
       cellPatch = null;
@@ -6150,10 +6212,17 @@
     let workMode = "collage"; // collage | dual
     let poolItems = []; // { id, name, img }
     let activePoolId = null;
-    let filmSlots = Array.from({ length: 9 }, () => null); // { poolId, cellIndex } | null
+    // filmSlots[i] = { poolId, cellIndex, scale, panX, panY } | null
+    let filmSlots = Array.from({ length: 9 }, () => null);
     let filmHistory = [];
     let filmDragFrom = null;
+    let filmEditIndex = null; // 当前正在调整构图的成片格
+    let filmPanDrag = null; // { index, startX, startY, panX0, panY0 }
     let poolIdSeq = 1;
+    /** 画布底图来源：film=顺序拼板合成 dual=双图上传/快修 other=其它 —— 避免模式串图 */
+    let baseImageSource = null;
+    /** 拼板合成到画布后的备份：切到双图时不占用双图底图 */
+    let filmCanvasBackup = null;
 
     const poolListEl = document.getElementById("poolList");
     const poolPickGridEl = document.getElementById("poolPickGrid");
@@ -6182,14 +6251,32 @@
       const dropTitle = document.getElementById("dropzoneTitle");
       if (workMode === "collage") {
         if (title) title.textContent = "成片板 · 顺序 1→9";
-        if (hint) hint.textContent = "点素材小格填入下一空位；拖拽槽位可调序";
+        if (hint) hint.textContent = "点成片格可缩放/拖动构图 · 拖序号调序";
         if (dropTitle) dropTitle.textContent = "拖入多张即梦九宫格（进素材池）";
         if (dropHint) dropHint.textContent = "可多选 · PNG/JPG/WebP · Ctrl+V 粘贴 · 本地处理不上传";
+        // 回到拼板：恢复拼板合成画布（若有）
+        if (filmCanvasBackup && baseImageSource === "film") {
+          baseImage = filmCanvasBackup;
+          outputW = baseImage.naturalWidth || baseImage.width || outputW;
+          outputH = baseImage.naturalHeight || baseImage.height || outputH;
+          cellPatch = null;
+          syncBaseImageUi();
+          render();
+        }
       } else {
         if (title) title.textContent = "双图快修 · 左目标 / 右素材";
         if (hint) hint.textContent = "点格预览 → 拖/缩放选构图 → 应用锁定";
         if (dropTitle) dropTitle.textContent = "双图模式请用右侧两大投放区";
         if (dropHint) dropHint.textContent = "顶栏可切换「粘贴到左/右」";
+        // 拼板合成结果不进入双图：切走时从画布卸下，双图需自行粘贴左右图
+        if (baseImageSource === "film") {
+          filmCanvasBackup = baseImage || filmCanvasBackup;
+          baseImage = null;
+          cellPatch = null;
+          patchDrag = null;
+          syncBaseImageUi();
+          render();
+        }
         if (dualBaseAspect) applyDualPreviewAspect(dualBaseAspect);
         else applyDualPreviewAspect(1);
         updateDualMetaLine();
@@ -6197,8 +6284,20 @@
         requestAnimationFrame(() => updatePreviewOverlays());
       }
       syncPatchTransformUi();
+      syncFilmTransformUi();
       try { localStorage.setItem("vedio-design-work-mode", workMode); } catch (_) {}
-      if (!silent) showActionToast(workMode === "collage" ? "顺序拼板模式" : "双图快修模式", "info");
+      if (!silent) {
+        if (workMode === "collage") {
+          showActionToast("顺序拼板模式 · 点成片格可缩放构图", "info");
+        } else {
+          showActionToast(
+            baseImageSource === "film"
+              ? "双图快修 · 请粘贴左右图（拼板结果不会带过来）"
+              : "双图快修模式",
+            "info"
+          );
+        }
+      }
     }
 
     function getPoolItem(id) {
@@ -6226,7 +6325,27 @@
       if (filmHistory.length > 40) filmHistory.shift();
     }
 
-    function extractCellToCanvas(img, cellIndex, outSize) {
+    function normalizeFilmSlot(s) {
+      if (!s) return null;
+      return {
+        poolId: s.poolId,
+        cellIndex: Number(s.cellIndex) || 0,
+        scale: Math.max(0.2, Math.min(5, Number(s.scale) || 1)),
+        panX: Number(s.panX) || 0,
+        panY: Number(s.panY) || 0
+      };
+    }
+
+    function getFilmSlotTransform(s) {
+      const n = normalizeFilmSlot(s) || { scale: 1, panX: 0, panY: 0 };
+      return { scale: n.scale, panX: n.panX, panY: n.panY };
+    }
+
+    /**
+     * 从九宫格取出一格画到正方形画布。
+     * transform.scale 相对 cover；缩小后四周透明（不铺白、不透其它图）。
+     */
+    function extractCellToCanvas(img, cellIndex, outSize, transform = {}) {
       const w = img.naturalWidth || img.width;
       const h = img.naturalHeight || img.height;
       const cols = 3;
@@ -6244,22 +6363,135 @@
       c.width = size;
       c.height = size;
       const g = c.getContext("2d");
-      g.fillStyle = "#fff";
-      g.fillRect(0, 0, size, size);
-      // 等比 cover 填满方格
-      const scale = Math.max(size / sw, size / sh);
-      const dw = sw * scale;
-      const dh = sh * scale;
-      g.drawImage(img, sx, sy, sw, sh, (size - dw) / 2, (size - dh) / 2, dw, dh);
+      g.clearRect(0, 0, size, size);
+      if (!sw || !sh) return c;
+      const userScale = Math.max(0.2, Math.min(5, Number(transform.scale) || 1));
+      let panX = Number(transform.panX) || 0;
+      let panY = Number(transform.panY) || 0;
+      const cover = Math.max(size / sw, size / sh);
+      const total = cover * userScale;
+      const dw = sw * total;
+      const dh = sh * total;
+      if (userScale >= 1 - 1e-6) {
+        const maxAbsX = Math.max(0, (dw - size) / 2);
+        const maxAbsY = Math.max(0, (dh - size) / 2);
+        panX = Math.min(maxAbsX, Math.max(-maxAbsX, panX));
+        panY = Math.min(maxAbsY, Math.max(-maxAbsY, panY));
+      }
+      const ox = (size - dw) / 2 + panX;
+      const oy = (size - dh) / 2 + panY;
+      g.drawImage(img, sx, sy, sw, sh, ox, oy, dw, dh);
       return c;
     }
 
-    function drawCellThumb(img, cellIndex, canvasEl) {
+    function drawCellThumb(img, cellIndex, canvasEl, transform = {}) {
       if (!canvasEl || !img) return;
-      const piece = extractCellToCanvas(img, cellIndex, 180);
+      const piece = extractCellToCanvas(img, cellIndex, 180, transform);
       canvasEl.width = piece.width;
       canvasEl.height = piece.height;
       canvasEl.getContext("2d").drawImage(piece, 0, 0);
+    }
+
+    function syncFilmTransformUi() {
+      const bar = document.getElementById("filmTransformBar");
+      const active = filmEditIndex != null && !!filmSlots[filmEditIndex];
+      if (bar) bar.classList.toggle("is-active", active && document.body.classList.contains("work-collage"));
+      if (!active) return;
+      const tf = getFilmSlotTransform(filmSlots[filmEditIndex]);
+      const pct = Math.round(tf.scale * 100);
+      const noEl = document.getElementById("filmEditSlotNo");
+      const range = document.getElementById("filmScaleRange");
+      const label = document.getElementById("filmScaleLabel");
+      if (noEl) noEl.textContent = String(filmEditIndex + 1);
+      if (range && String(range.value) !== String(pct)) range.value = String(pct);
+      if (label) label.textContent = `${pct}%`;
+    }
+
+    function setFilmEditIndex(index) {
+      if (index == null || index < 0 || index > 8 || !filmSlots[index]) {
+        filmEditIndex = null;
+      } else {
+        filmEditIndex = index;
+      }
+      syncFilmTransformUi();
+      renderFilmBoard();
+    }
+
+    /** pan 以 size=1000 为基准存储，绘制时按 outSize 换算 */
+    const FILM_PAN_BASE = 1000;
+
+    function clampFilmSlotPan(s) {
+      if (!s || s.scale < 1 - 1e-6) return s;
+      const item = getPoolItem(s.poolId);
+      if (!item) return s;
+      const w = item.img.naturalWidth || item.img.width || 1;
+      const h = item.img.naturalHeight || item.img.height || 1;
+      const sw = w / 3;
+      const sh = h / 3;
+      const size = FILM_PAN_BASE;
+      const cover = Math.max(size / sw, size / sh);
+      const dw = sw * cover * s.scale;
+      const dh = sh * cover * s.scale;
+      const maxAbsX = Math.max(0, (dw - size) / 2);
+      const maxAbsY = Math.max(0, (dh - size) / 2);
+      s.panX = Math.min(maxAbsX, Math.max(-maxAbsX, s.panX));
+      s.panY = Math.min(maxAbsY, Math.max(-maxAbsY, s.panY));
+      return s;
+    }
+
+    function setFilmSlotTransform(index, { scale, panX, panY, silent = false } = {}) {
+      if (index == null || !filmSlots[index]) return;
+      const s = normalizeFilmSlot(filmSlots[index]);
+      if (scale != null) s.scale = Math.max(0.2, Math.min(5, Number(scale) || 1));
+      if (panX != null) s.panX = Number(panX) || 0;
+      if (panY != null) s.panY = Number(panY) || 0;
+      filmSlots[index] = clampFilmSlotPan(s);
+      syncFilmTransformUi();
+      updateFilmSlotThumb(index);
+      if (!silent) {
+        showActionToast(`第 ${index + 1} 格 · ${Math.round(s.scale * 100)}%`, "info");
+      }
+    }
+
+    function transformForOutSize(slot, outSize) {
+      const tf = getFilmSlotTransform(slot);
+      const k = outSize / FILM_PAN_BASE;
+      return { scale: tf.scale, panX: tf.panX * k, panY: tf.panY * k };
+    }
+
+    function updateFilmSlotThumb(index) {
+      if (!filmBoardEl || !filmSlots[index]) return;
+      const slotEl = filmBoardEl.querySelector(`.filmSlot[data-index="${index}"]`);
+      const cv = slotEl && slotEl.querySelector("canvas");
+      const item = getPoolItem(filmSlots[index].poolId);
+      if (!cv || !item) return;
+      drawCellThumb(item.img, filmSlots[index].cellIndex, cv, transformForOutSize(filmSlots[index], 180));
+    }
+
+    function resetFilmSlotTransform(index, { fitContain = false } = {}) {
+      if (index == null || !filmSlots[index]) return;
+      const s = normalizeFilmSlot(filmSlots[index]);
+      let scale = 1;
+      if (fitContain) {
+        const item = getPoolItem(s.poolId);
+        if (item) {
+          const w = item.img.naturalWidth || item.img.width || 1;
+          const h = item.img.naturalHeight || item.img.height || 1;
+          const sw = w / 3;
+          const sh = h / 3;
+          const size = FILM_PAN_BASE;
+          const cover = Math.max(size / sw, size / sh);
+          const contain = Math.min(size / sw, size / sh);
+          scale = cover ? Math.max(0.2, Math.min(1, contain / cover)) : 1;
+        }
+      }
+      s.scale = scale;
+      s.panX = 0;
+      s.panY = 0;
+      filmSlots[index] = s;
+      syncFilmTransformUi();
+      updateFilmSlotThumb(index);
+      showActionToast(fitContain ? `第 ${index + 1} 格 · 完整显示` : `第 ${index + 1} 格 · 已复位`, "info");
     }
 
     function removePoolItem(poolId, { silent = false } = {}) {
@@ -6402,12 +6634,28 @@
       filmBoardEl.innerHTML = "";
       for (let i = 0; i < 9; i++) {
         const slot = document.createElement("div");
-        slot.className = "filmSlot" + (filmSlots[i] ? " filled" : "");
+        const filled = !!filmSlots[i];
+        const editing = filled && filmEditIndex === i;
+        slot.className = "filmSlot" + (filled ? " filled" : "") + (editing ? " is-editing" : "");
         slot.dataset.index = String(i);
-        slot.draggable = !!filmSlots[i];
+        // 调序：仅从序号拖；编辑中拖格内=构图
+        slot.draggable = false;
         const no = document.createElement("span");
         no.className = "slotNo";
         no.textContent = String(i + 1);
+        no.title = filled ? "拖动序号可调序" : "";
+        no.draggable = filled;
+        no.addEventListener("dragstart", e => {
+          if (!filmSlots[i]) { e.preventDefault(); return; }
+          e.stopPropagation();
+          filmDragFrom = i;
+          e.dataTransfer.effectAllowed = "move";
+          try { e.dataTransfer.setData("text/plain", String(i)); } catch (_) {}
+        });
+        no.addEventListener("dragend", () => {
+          filmDragFrom = null;
+          filmBoardEl.querySelectorAll(".filmSlot").forEach(el => el.classList.remove("drag-over"));
+        });
         slot.appendChild(no);
         const empty = document.createElement("div");
         empty.className = "slotEmpty";
@@ -6417,7 +6665,7 @@
           const item = getPoolItem(filmSlots[i].poolId);
           if (item) {
             const cv = document.createElement("canvas");
-            drawCellThumb(item.img, filmSlots[i].cellIndex, cv);
+            drawCellThumb(item.img, filmSlots[i].cellIndex, cv, transformForOutSize(filmSlots[i], 180));
             slot.appendChild(cv);
             const zoom = document.createElement("button");
             zoom.type = "button";
@@ -6427,7 +6675,7 @@
             zoom.addEventListener("click", e => {
               e.preventDefault();
               e.stopPropagation();
-              const piece = extractCellToCanvas(item.img, filmSlots[i].cellIndex, 900);
+              const piece = extractCellToCanvas(item.img, filmSlots[i].cellIndex, 900, transformForOutSize(filmSlots[i], 900));
               openZoomPreview(piece, `成片第 ${i + 1} 格 · 查瑕疵`);
             });
             slot.appendChild(zoom);
@@ -6441,22 +6689,67 @@
             e.stopPropagation();
             pushFilmHistory();
             filmSlots[i] = null;
+            if (filmEditIndex === i) filmEditIndex = null;
             renderFilmBoard();
             renderPoolPickGrid();
             updateFilmStatus();
+            syncFilmTransformUi();
           });
           slot.appendChild(clr);
+
+          // 点格进入构图调整
+          slot.addEventListener("click", e => {
+            if (e.target.closest(".slotClear, .zoomChip, .slotNo")) return;
+            setFilmEditIndex(i);
+          });
+          // 滚轮缩放
+          slot.addEventListener("wheel", e => {
+            if (!filmSlots[i]) return;
+            e.preventDefault();
+            if (filmEditIndex !== i) setFilmEditIndex(i);
+            const tf = getFilmSlotTransform(filmSlots[i]);
+            const factor = e.deltaY > 0 ? 0.92 : 1.08;
+            setFilmSlotTransform(i, { scale: tf.scale * factor, silent: true });
+          }, { passive: false });
+          // 拖动平移构图
+          slot.addEventListener("pointerdown", e => {
+            if (e.target.closest(".slotClear, .zoomChip, .slotNo")) return;
+            if (!filmSlots[i]) return;
+            if (filmEditIndex !== i) setFilmEditIndex(i);
+            e.preventDefault();
+            slot.setPointerCapture(e.pointerId);
+            const tf = getFilmSlotTransform(filmSlots[i]);
+            const rect = slot.getBoundingClientRect();
+            filmPanDrag = {
+              index: i,
+              startX: e.clientX,
+              startY: e.clientY,
+              panX0: tf.panX,
+              panY0: tf.panY,
+              slotW: rect.width || 1,
+              slotH: rect.height || 1
+            };
+            slot.classList.add("is-panning");
+          });
+          slot.addEventListener("pointermove", e => {
+            if (!filmPanDrag || filmPanDrag.index !== i) return;
+            const dx = (e.clientX - filmPanDrag.startX) / filmPanDrag.slotW * FILM_PAN_BASE;
+            const dy = (e.clientY - filmPanDrag.startY) / filmPanDrag.slotH * FILM_PAN_BASE;
+            setFilmSlotTransform(i, {
+              panX: filmPanDrag.panX0 + dx,
+              panY: filmPanDrag.panY0 + dy,
+              silent: true
+            });
+          });
+          const endPan = e => {
+            if (!filmPanDrag || filmPanDrag.index !== i) return;
+            filmPanDrag = null;
+            slot.classList.remove("is-panning");
+            try { slot.releasePointerCapture(e.pointerId); } catch (_) {}
+          };
+          slot.addEventListener("pointerup", endPan);
+          slot.addEventListener("pointercancel", endPan);
         }
-        slot.addEventListener("dragstart", e => {
-          if (!filmSlots[i]) { e.preventDefault(); return; }
-          filmDragFrom = i;
-          e.dataTransfer.effectAllowed = "move";
-          try { e.dataTransfer.setData("text/plain", String(i)); } catch (_) {}
-        });
-        slot.addEventListener("dragend", () => {
-          filmDragFrom = null;
-          filmBoardEl.querySelectorAll(".filmSlot").forEach(el => el.classList.remove("drag-over"));
-        });
         slot.addEventListener("dragover", e => {
           e.preventDefault();
           slot.classList.add("drag-over");
@@ -6472,23 +6765,28 @@
           const tmp = filmSlots[from];
           filmSlots[from] = filmSlots[to];
           filmSlots[to] = tmp;
+          if (filmEditIndex === from) filmEditIndex = to;
+          else if (filmEditIndex === to) filmEditIndex = from;
           renderFilmBoard();
           renderPoolPickGrid();
           updateFilmStatus();
+          syncFilmTransformUi();
           showActionToast(`已调序：${from + 1} ↔ ${to + 1}`, "success");
         });
         filmBoardEl.appendChild(slot);
       }
       updateFilmStatus();
+      syncFilmTransformUi();
     }
 
     function updateFilmStatus() {
       const n = filmSlots.filter(Boolean).length;
       if (filmStatusEl) {
         const next = nextEmptySlot();
+        const edit = filmEditIndex != null ? ` · 正在调第 ${filmEditIndex + 1} 格构图` : "";
         filmStatusEl.textContent = n >= 9
-          ? "成片 9/9 · 可复制 / 存记忆箱 / 放大查瑕疵"
-          : `成片 ${n}/9 · 下一空位：第 ${next + 1} 格`;
+          ? `成片 9/9 · 点格缩放构图 / 复制 / 记忆箱${edit}`
+          : `成片 ${n}/9 · 下一空位：第 ${next + 1} 格 · 点格可缩放构图${edit}`;
       }
     }
 
@@ -6503,10 +6801,11 @@
         return;
       }
       pushFilmHistory();
-      filmSlots[next] = { poolId, cellIndex };
+      filmSlots[next] = { poolId, cellIndex, scale: 1, panX: 0, panY: 0 };
+      filmEditIndex = next;
       renderFilmBoard();
       renderPoolPickGrid();
-      showActionToast(`已填入成片第 ${next + 1} 格`, "success");
+      showActionToast(`已填入第 ${next + 1} 格 · 可滚轮缩放/拖动构图`, "success");
     }
 
     function addPoolImageFromFile(file) {
@@ -6530,17 +6829,22 @@
         showActionToast("没有可撤销的成片操作", "warn");
         return;
       }
-      filmSlots = filmHistory.pop();
+      filmSlots = filmHistory.pop().map(s => (s ? normalizeFilmSlot(s) : null));
+      if (filmEditIndex != null && !filmSlots[filmEditIndex]) filmEditIndex = null;
       renderFilmBoard();
       renderPoolPickGrid();
+      syncFilmTransformUi();
       showActionToast("已撤销上一格操作", "info");
     }
 
     function clearFilm({ silent = false } = {}) {
       pushFilmHistory();
       filmSlots = Array.from({ length: 9 }, () => null);
+      filmEditIndex = null;
+      filmPanDrag = null;
       renderFilmBoard();
       renderPoolPickGrid();
+      syncFilmTransformUi();
       if (!silent) showActionToast("成片已清空", "warn");
     }
 
@@ -6573,13 +6877,14 @@
       out.width = cell * 3;
       out.height = cell * 3;
       const g = out.getContext("2d");
+      // 整图白底；单格内缩小后的透明区域会显示为白（不透其它素材图）
       g.fillStyle = "#ffffff";
       g.fillRect(0, 0, out.width, out.height);
       for (let i = 0; i < 9; i++) {
         const s = filmSlots[i];
         const item = getPoolItem(s.poolId);
         if (!item) continue;
-        const piece = extractCellToCanvas(item.img, s.cellIndex, cell);
+        const piece = extractCellToCanvas(item.img, s.cellIndex, cell, transformForOutSize(s, cell));
         const col = i % 3;
         const row = Math.floor(i / 3);
         g.drawImage(piece, col * cell, row * cell);
@@ -6606,7 +6911,8 @@
           const s = filmSlots[i];
           const item = getPoolItem(s.poolId);
           if (!item) continue;
-          const piece = extractCellToCanvas(item.img, s.cellIndex, Math.floor(c.width / 3));
+          const cell = Math.floor(c.width / 3);
+          const piece = extractCellToCanvas(item.img, s.cellIndex, cell, transformForOutSize(s, cell));
           setTimeout(() => downloadCanvasPng(piece, `拼板格${i + 1}`), 80 * (i + 1));
         }
       }
@@ -6619,14 +6925,17 @@
       const img = new Image();
       img.onload = () => {
         baseImage = img;
+        baseImageSource = "film";
+        filmCanvasBackup = img;
         outputW = img.naturalWidth || img.width;
         outputH = img.naturalHeight || img.height;
         cellPatch = null;
+        // 不写入双图左栏，避免「拼板结果」被当成双图目标底图
         dropzone.classList.add("has-image");
         ensureSubtitleBoxes();
         syncBaseImageUi();
         render();
-        showActionToast("已合成到画布，可继续导出/快修", "success");
+        showActionToast("顺序拼板已合成到画布（未写入双图）· 可复制/导出", "success");
       };
       img.src = c.toDataURL("image/png");
     }
@@ -7445,6 +7754,38 @@
     document.getElementById("filmSaveBoxBtn2")?.addEventListener("click", () => composeAndSaveToBox());
     document.getElementById("filmApplyCanvasBtn")?.addEventListener("click", () => composeToCanvas());
     document.getElementById("filmApplyCanvasBtn2")?.addEventListener("click", () => composeToCanvas());
+    // 成片格自由构图
+    document.getElementById("filmZoomInBtn")?.addEventListener("click", () => {
+      if (filmEditIndex == null || !filmSlots[filmEditIndex]) {
+        return showActionToast("先点成片格再调整", "warn");
+      }
+      setFilmSlotTransform(filmEditIndex, { scale: getFilmSlotTransform(filmSlots[filmEditIndex]).scale * 1.12 });
+    });
+    document.getElementById("filmZoomOutBtn")?.addEventListener("click", () => {
+      if (filmEditIndex == null || !filmSlots[filmEditIndex]) {
+        return showActionToast("先点成片格再调整", "warn");
+      }
+      setFilmSlotTransform(filmEditIndex, { scale: getFilmSlotTransform(filmSlots[filmEditIndex]).scale / 1.12 });
+    });
+    document.getElementById("filmResetTfBtn")?.addEventListener("click", () => {
+      if (filmEditIndex == null) return showActionToast("先点成片格再调整", "warn");
+      resetFilmSlotTransform(filmEditIndex, { fitContain: false });
+    });
+    document.getElementById("filmFitContainBtn")?.addEventListener("click", () => {
+      if (filmEditIndex == null) return showActionToast("先点成片格再调整", "warn");
+      resetFilmSlotTransform(filmEditIndex, { fitContain: true });
+    });
+    document.getElementById("filmDoneEditBtn")?.addEventListener("click", () => {
+      filmEditIndex = null;
+      filmPanDrag = null;
+      syncFilmTransformUi();
+      renderFilmBoard();
+      showActionToast("构图已保留 · 导出/复制时生效", "success");
+    });
+    document.getElementById("filmScaleRange")?.addEventListener("input", e => {
+      if (filmEditIndex == null || !filmSlots[filmEditIndex]) return;
+      setFilmSlotTransform(filmEditIndex, { scale: (Number(e.target.value) || 100) / 100, silent: true });
+    });
     document.getElementById("boxPackBtn")?.addEventListener("click", () => packProducts([...productSelected]));
     document.getElementById("boxCopySelectedBtn")?.addEventListener("click", async () => {
       const ids = [...productSelected];
