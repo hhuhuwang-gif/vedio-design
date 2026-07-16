@@ -841,8 +841,7 @@
       canvas { width: min(100%, 700px); }
       h1 { font-size: 20px; }
     }
-    /* 右下角记忆箱入口（原 ? 无响应 → 改为记忆箱） */
-    .helpFab,
+    /* 右下角：记忆箱 + 帮助 ?（均在 script 前，保证可点） */
     .memoryFab {
       position: fixed;
       right: 16px;
@@ -866,6 +865,27 @@
       gap: 6px;
       cursor: pointer;
     }
+    .helpFab {
+      position: fixed;
+      right: 16px;
+      bottom: 78px;
+      z-index: 60;
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      background: linear-gradient(165deg, rgba(40,42,52,0.92), rgba(18,20,28,0.9));
+      color: #fff;
+      font-weight: 900;
+      font-size: 18px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.25), 0 1px 0 rgba(255,255,255,0.12) inset;
+      min-height: 48px;
+      padding: 0;
+      border: 1px solid rgba(255,255,255,0.18);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
     .memoryFab .badge {
       min-width: 20px;
       height: 20px;
@@ -881,7 +901,7 @@
       display: none;
       position: fixed;
       right: 16px;
-      bottom: 78px;
+      bottom: 140px;
       z-index: 65;
       width: min(320px, calc(100vw - 32px));
       max-height: min(58vh, 480px);
@@ -972,7 +992,6 @@
       padding: 2px 10px;
       font-size: 11px;
     }
-    body.work-dual .guideFab { display: none; }
     .helpModal {
       display: none;
       position: fixed;
@@ -1009,7 +1028,8 @@
       font-size: 12px;
       color: #17324d;
     }
-    .helpActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .helpActions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .helpActions button { min-height: 40px; border-radius: 980px; font-weight: 750; }
     .versionTag {
       display: inline-block;
       margin-top: 4px;
@@ -2083,9 +2103,9 @@
     }
     .guideFab {
       position: fixed;
-      right: 18px;
-      bottom: max(72px, env(safe-area-inset-bottom) + 56px);
-      z-index: 40;
+      right: 16px;
+      bottom: max(140px, env(safe-area-inset-bottom) + 124px);
+      z-index: 60;
       min-height: 44px;
       padding: 0 16px;
       border-radius: 999px;
@@ -2817,6 +2837,37 @@
   </div>
 
   <button type="button" class="guideFab print-hide" id="guideFab" title="用法说明">用法</button>
+  <!-- 右下角入口必须在 script 之前，否则绑定为空 -->
+  <button id="helpFab" class="helpFab print-hide" type="button" title="快捷键帮助 (?)" aria-label="打开帮助">?</button>
+  <button id="memoryFab" class="memoryFab print-hide" type="button" title="记忆箱 · 复制过的图" aria-label="打开记忆箱">
+    箱<span class="badge" id="memoryFabCount">0</span>
+  </button>
+  <div id="memoryDrawer" class="memoryDrawer" role="dialog" aria-label="记忆箱">
+    <div class="memoryDrawerHead">
+      <span>记忆箱 · 复制过的图</span>
+      <button type="button" id="memoryDrawerClose" class="secondary">关闭</button>
+    </div>
+    <div id="memoryDrawerList" class="memoryDrawerList"></div>
+  </div>
+  <div id="helpModal" class="helpModal" role="dialog" aria-modal="true" aria-label="快捷键帮助">
+    <div class="helpCard">
+      <h3>快捷键与用法</h3>
+      <ul>
+        <li><kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴宫格图</li>
+        <li><kbd>Ctrl</kbd>/<kbd>Shift</kbd>+点击 多选字幕框</li>
+        <li><kbd>Delete</kbd> 删除选中框 · <kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤回 · <kbd>Ctrl</kbd>+<kbd>Y</kbd> 重做</li>
+        <li>点左/右分镜图选格 · <kbd>Enter</kbd> 应用到当前宫格</li>
+        <li><strong>顺序拼板</strong>：多图进池 → 点小格 1→9 → 复制成片 / 记忆箱</li>
+        <li><strong>双图快修</strong>：左右大投放图 · 左图定基准 · cover 对齐</li>
+        <li>双图：<kbd>Z</kbd>/<kbd>X</kbd>/<kbd>V</kbd> 放大 · <kbd>Shift</kbd>+<kbd>C</kbd> 复制</li>
+        <li>右下角 <strong>用法</strong> = 完整说明 · <strong>?</strong> = 本帮助 · <strong>箱</strong> = 记忆箱</li>
+      </ul>
+      <div class="helpActions">
+        <button id="helpOpenGuide" class="orange" type="button">打开用法说明</button>
+        <button id="helpClose" class="secondary" type="button">知道了</button>
+      </div>
+    </div>
+  </div>
 
   <!-- 命名弹层 -->
   <div id="nameModal" class="nameModal" role="dialog" aria-modal="true" aria-label="命名记忆图">
@@ -5489,11 +5540,17 @@
       showActionToast("批量导出完成", "success");
     }
 
+    const helpFab = document.getElementById("helpFab");
     const helpModal = document.getElementById("helpModal");
     const helpClose = document.getElementById("helpClose");
-    const openHelp = () => helpModal && helpModal.classList.add("open");
-    const closeHelp = () => helpModal && helpModal.classList.remove("open");
+    const openHelp = () => helpModal?.classList.add("open");
+    const closeHelp = () => helpModal?.classList.remove("open");
+    if (helpFab) helpFab.addEventListener("click", openHelp);
     if (helpClose) helpClose.addEventListener("click", closeHelp);
+    document.getElementById("helpOpenGuide")?.addEventListener("click", () => {
+      closeHelp();
+      openGuideModal();
+    });
     if (helpModal) {
       helpModal.addEventListener("click", e => {
         if (e.target === helpModal) closeHelp();
@@ -5504,11 +5561,12 @@
       const typing = t && ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName);
       if (!typing && (e.key === "?" || (e.shiftKey && e.key === "/"))) {
         e.preventDefault();
-        if (helpModal && helpModal.classList.contains("open")) closeHelp();
+        if (helpModal?.classList.contains("open")) closeHelp();
         else openHelp();
       }
       if (e.key === "Escape") {
         if (helpModal?.classList.contains("open")) closeHelp();
+        if (document.getElementById("guideModal")?.classList.contains("open")) closeGuideModal({ remember: false });
         if (document.getElementById("memoryDrawer")?.classList.contains("open")) {
           document.getElementById("memoryDrawer").classList.remove("open");
         }
@@ -7269,31 +7327,5 @@
     wireZoomLightbox();
     wireGuideModal();
   </script>
-  <!-- 右下角：记忆箱快捷入口（替代无效 ?） -->
-  <button id="memoryFab" class="memoryFab print-hide" type="button" title="记忆箱 · 复制过的图" aria-label="打开记忆箱">
-    箱<span class="badge" id="memoryFabCount">0</span>
-  </button>
-  <div id="memoryDrawer" class="memoryDrawer" role="dialog" aria-label="记忆箱">
-    <div class="memoryDrawerHead">
-      <span>记忆箱 · 复制过的图</span>
-      <button type="button" id="memoryDrawerClose" class="secondary">关闭</button>
-    </div>
-    <div id="memoryDrawerList" class="memoryDrawerList"></div>
-  </div>
-  <!-- 快捷键帮助仍可用 ? 打开，无固定问号按钮 -->
-  <div id="helpModal" class="helpModal" role="dialog" aria-modal="true" aria-label="快捷键帮助">
-    <div class="helpCard">
-      <h3>快捷键与用法</h3>
-      <ul>
-        <li>右下角 <strong>箱</strong> = 记忆箱（复制过的图）</li>
-        <li>双图顶部：预览覆盖 / 应用 / 清除 / 复制</li>
-        <li>双图：<kbd>Z</kbd>/<kbd>X</kbd>/<kbd>V</kbd> 放大 · <kbd>Shift</kbd>+<kbd>C</kbd> 复制</li>
-        <li>点「用法」看完整说明 · 按 <kbd>?</kbd> 打开本帮助</li>
-      </ul>
-      <div class="helpActions">
-        <button id="helpClose" class="secondary" type="button">知道了</button>
-      </div>
-    </div>
-  </div>
 </body>
 </html>
