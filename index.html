@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="宫格字幕精准叠加器：2×2/3×3/4×4，样式模板，项目保存，批量导出 PNG 与 SRT，分镜替换，本地浏览器完成。">
+  <meta name="description" content="即梦九宫格字幕助手：拖入即梦 3×3 图，三行脚本一键叠字幕，导出 PNG。本地浏览器处理，不上传。">
   <meta name="theme-color" content="#007AFF">
-  <title>九宫格字幕 · vedio-design</title>
+  <meta name="og:title" content="即梦九宫格字幕助手">
+  <meta name="og:description" content="从即梦拖入九宫格 → 三行脚本 → 导出 PNG。打开即用，图片不上传。">
+  <title>即梦九宫格字幕助手</title>
   <style>
     /* —— iOS-inspired design system (Phase A) —— */
     :root {
@@ -914,9 +916,70 @@
       width: 100%;
       max-width: 160px;
     }
+    /* —— v1.5 share / simple mode —— */
+    body.mode-simple .proOnly { display: none !important; }
+    body.mode-simple .comparePreviewArea { display: none !important; }
+    .shareBar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .shareBar button { flex: 1 1 120px; min-height: 40px; font-size: 13px; }
+    .privacyLine {
+      margin: 10px 0 0;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .modeRow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .modeRow label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      margin: 0;
+      font-weight: 500;
+    }
+    .modeRow input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+    }
+    .brand .versionTag {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--soft);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 650;
+    }
+    .siteFooter {
+      margin-top: 8px;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .siteFooter strong { color: var(--ink); font-weight: 650; }
+    .siteFooter a { color: var(--primary); text-decoration: none; }
   </style>
 </head>
-<body>
+<body class="mode-simple">
   <main class="workspace">
     <header class="topbar">
       <div id="onboard" class="onboard open" role="region" aria-label="快速开始">
@@ -925,21 +988,21 @@
           <button type="button" class="onboard-dismiss" id="onboardDismiss">关闭</button>
         </div>
         <div class="onboard-steps">
-          <div class="onboard-step"><span class="n">1</span><span class="t">上传九宫格</span><span class="d">拖入/粘贴 3×3</span></div>
-          <div class="onboard-step"><span class="n">2</span><span class="t">生成字幕</span><span class="d">三行脚本 / 可自动</span></div>
-          <div class="onboard-step"><span class="n">3</span><span class="t">导出 PNG</span><span class="d">框位会记住</span></div>
+          <div class="onboard-step"><span class="n">1</span><span class="t">即梦九宫格</span><span class="d">下载后拖入/粘贴</span></div>
+          <div class="onboard-step"><span class="n">2</span><span class="t">三行脚本</span><span class="d">上 / 中 / 下排</span></div>
+          <div class="onboard-step"><span class="n">3</span><span class="t">导出 PNG</span><span class="d">进剪映即可</span></div>
         </div>
       </div>
       <div class="topMain">
         <div class="brand">
-          <h1>九宫格字幕</h1>
-          <p>拖图 · 调框 · 分镜替换 · 导出。<span class="versionTag">v1.2 · iOS</span></p>
+          <h1>即梦九宫格字幕</h1>
+          <p>即梦生图 → 叠字幕 → 导出。<span class="versionTag">v1.5 · 分享即用</span></p>
         </div>
 
         <div id="dropzone" class="dropzone">
           <div>
-            <strong>拖入九宫格图片</strong>
-            <span id="dropHint">PNG / JPG / WebP，点击这里也能选文件；复制图片后可直接 Ctrl+V 粘贴</span>
+            <strong>拖入即梦九宫格图</strong>
+            <span id="dropHint">PNG / JPG / WebP · 点击选文件 · Ctrl+V 粘贴 · 不会上传服务器</span>
           </div>
           <input id="imageInput" class="hidden-file" type="file" accept="image/*">
         </div>
@@ -947,9 +1010,15 @@
         <div class="topActions">
           <button id="pasteImageBtn" class="orange" type="button">粘贴图片</button>
           <button id="splitBtn" class="primary">生成字幕</button>
-          <button id="cropGridBtn" class="secondary" type="button">纯画面</button>
+          <button id="cropGridBtn" class="secondary proOnly" type="button">纯画面</button>
           <button id="downloadBtn" class="success">导出 PNG</button>
         </div>
+        <div class="shareBar">
+          <button id="demoBtn" class="primary" type="button">一键试用示例</button>
+          <button id="jimengPresetBtn" class="secondary" type="button">即梦预设</button>
+          <button id="shareCopyBtn" class="orange" type="button">复制分享文案</button>
+        </div>
+        <p class="privacyLine">🔒 图片与脚本仅在本机浏览器处理，<strong>不会上传</strong>到任何服务器。可放心拖入即梦成片。</p>
         <div class="exportRow" id="exportSettings">
           <div>
             <label for="exportScale">导出倍率</label>
@@ -961,7 +1030,7 @@
           </div>
           <div>
             <label for="exportPrefix">文件名前缀</label>
-            <input id="exportPrefix" type="text" value="九宫格" maxlength="40" placeholder="导出文件名前缀">
+            <input id="exportPrefix" type="text" value="即梦九宫格" maxlength="40" placeholder="导出文件名前缀">
           </div>
         </div>
         <div class="exportRow">
@@ -990,7 +1059,10 @@
           <label><input id="autoGenOnImage" type="checkbox" checked> 贴图后自动生成字幕</label>
           <label><input id="rememberBoxes" type="checkbox" checked> 记住框位</label>
         </div>
-        <details class="advancedGrid" id="advancedGrid">
+        <div class="modeRow">
+          <label><input id="proModeToggle" type="checkbox"> 完整功能（分镜替换 / 批量 / 其它宫格）</label>
+        </div>
+        <details class="advancedGrid proOnly" id="advancedGrid">
           <summary>高级 · 其它宫格（默认 3×3 九宫格）</summary>
           <div class="exportRow">
             <div>
@@ -1006,7 +1078,7 @@
           </div>
           <p class="mini" style="margin:6px 0 0;">日常九宫格可不点这里。改规格后会重建默认框（有记忆则优先记忆）。</p>
         </details>
-        <div class="stackButtons" style="margin-top:10px;">
+        <div class="stackButtons proOnly" style="margin-top:10px;">
           <button id="saveProjectBtn" class="secondary" type="button">保存项目</button>
           <button id="loadProjectBtn" class="secondary" type="button">打开项目</button>
           <button id="exportSrtBtn" class="secondary" type="button">导出 SRT</button>
@@ -1014,7 +1086,7 @@
         </div>
         <input id="projectFileInput" class="hidden-file" type="file" accept="application/json,.json">
         <input id="batchFileInput" class="hidden-file" type="file" accept="image/*" multiple>
-        <div id="batchQueue" class="batchQueue" hidden></div>
+        <div id="batchQueue" class="batchQueue proOnly" hidden></div>
       </div>
 
       <div class="quickbar">
@@ -1047,7 +1119,7 @@
           </div>
         </div>
 
-        <div class="quickBlock">
+        <div class="quickBlock proOnly" id="cellPatchBlockWrap">
           <div class="quickTitle">宫格分镜替换</div>
           <div class="cellPreviewPair">
             <div id="targetPreviewDropzone" class="miniDropzone cellPreviewDrop active-paste">
@@ -1097,8 +1169,8 @@
         </div>
 
         <div class="quickBlock">
-          <div class="quickTitle">最快用法 · 九宫格</div>
-          <p class="mini">① 拖入/粘贴 3×3 图 ② 脚本按三行写 ③ 生成字幕（可自动）④ 拖框位置会记住 ⑤ 导出 PNG。Ctrl+Z 撤回；纯画面可裁掉标题带。</p>
+          <div class="quickTitle">最快用法 · 即梦九宫格</div>
+          <p class="mini">① 即梦导出 3×3 ② 拖入本页（或点「一键试用」）③ 三行脚本 ④ 导出 PNG。框位会记住；勾选完整功能可开分镜替换。</p>
         </div>
       </div>
       <aside class="sidePanel">
@@ -1118,7 +1190,7 @@
           <textarea id="linesInput" style="min-height: 168px;" placeholder="00:00.0-00:01.6 | 上排字幕&#10;00:01.6-00:03.2 | 中排字幕&#10;00:03.2-00:04.8 | 下排字幕"></textarea>
         </section>
 
-        <section class="controlBlock">
+        <section class="controlBlock proOnly">
           <div class="sectionHead"><span>当前字幕框位置</span><span>最小宽高 1%</span></div>
           <div class="grid4">
             <div><label for="boxX">X%</label><input id="boxX" type="number" step="0.1"></div>
@@ -1182,13 +1254,20 @@
           <div id="canvasEmpty" class="canvasEmpty show" aria-hidden="false">
             <div class="icon" aria-hidden="true">⊞</div>
             <strong>还没有九宫格图</strong>
-            <span>把 3×3 合成图拖到左侧，或点选文件 / Ctrl+V 粘贴。上传后可在这里拖动字幕框。</span>
+            <span>从即梦导出 3×3 后拖到左侧，或点「一键试用示例」。图只在本机处理，不上传。</span>
           </div>
           <canvas id="canvas" width="1080" height="1920"></canvas>
         </div>
       </section>
     </section>
   </main>
+
+  <footer class="siteFooter print-hide">
+    <strong>即梦九宫格字幕助手</strong> · 本地工具，图片不上传 ·
+    <a id="shareLink" href="https://hhuhuwang-gif.github.io/vedio-design/" target="_blank" rel="noopener">在线地址</a>
+    · <a href="https://github.com/hhuhuwang-gif/vedio-design" target="_blank" rel="noopener">GitHub</a>
+    · 按 <kbd>?</kbd> 看快捷键
+  </footer>
 
   <div id="actionToast" class="actionToast" role="status" aria-live="polite"></div>
 
@@ -3484,6 +3563,169 @@
       }
       if (e.key === "Escape" && helpModal.classList.contains("open")) closeHelp();
     });
+
+    /* —— v1.5: 分享 / 精简模式 / 即梦预设 / 示例试用 —— */
+    const SHARE_URL_DEFAULT = "https://hhuhuwang-gif.github.io/vedio-design/";
+    const DEMO_SCRIPT = [
+      "先说结论：九宫格口播一眼能看懂",
+      "中排补充：上中下三句对应三排画面",
+      "下排行动：导出 PNG 丢进剪映就行"
+    ].join("\n");
+
+    function getShareUrl() {
+      try {
+        if (location.protocol.startsWith("http") && /github\.io$/i.test(location.hostname)) {
+          return location.href.split("#")[0].replace(/index\.html$/i, "");
+        }
+      } catch (_) { /* ignore */ }
+      return SHARE_URL_DEFAULT;
+    }
+
+    function setProMode(on, { silent = false } = {}) {
+      const pro = !!on;
+      document.body.classList.toggle("mode-simple", !pro);
+      const toggle = document.getElementById("proModeToggle");
+      if (toggle) toggle.checked = pro;
+      try { localStorage.setItem("vedio-design-pro-mode", pro ? "1" : "0"); } catch (_) {}
+      if (!silent) showActionToast(pro ? "已开完整功能" : "精简模式（即梦九宫格）", "info");
+    }
+
+    function applyJimengPreset({ silent = false } = {}) {
+      setGridSpec("3x3", { resetBoxes: false, pushUndo: false, silent: true });
+      applyStyleTemplate("oral", { silent: true });
+      if (totalDurationEl) totalDurationEl.value = "4.8";
+      syncDurationCustomUi();
+      if (autoGenOnImageEl) autoGenOnImageEl.checked = true;
+      if (rememberBoxesEl) rememberBoxesEl.checked = true;
+      if (exportPrefixEl) exportPrefixEl.value = "即梦九宫格";
+      if (exportScaleEl) exportScaleEl.value = "1";
+      if (exportModeInput) exportModeInput.value = "original";
+      setProMode(false, { silent: true });
+      ensureSubtitleBoxes();
+      savePrefs();
+      render();
+      if (!silent) showActionToast("已应用即梦预设", "success");
+    }
+
+    function buildDemoGridImage() {
+      const size = 900;
+      const cell = size / 3;
+      const c = document.createElement("canvas");
+      c.width = size;
+      c.height = size;
+      const g = c.getContext("2d");
+      const palette = [
+        "#5ac8fa", "#007aff", "#5856d6",
+        "#34c759", "#30d158", "#64d2ff",
+        "#ff9500", "#ff3b30", "#af52de"
+      ];
+      const labels = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+      for (let i = 0; i < 9; i++) {
+        const col = i % 3;
+        const row = Math.floor(i / 3);
+        const x = col * cell;
+        const y = row * cell;
+        g.fillStyle = palette[i];
+        g.fillRect(x, y, cell, cell);
+        g.strokeStyle = "rgba(255,255,255,0.55)";
+        g.lineWidth = 3;
+        g.strokeRect(x + 1.5, y + 1.5, cell - 3, cell - 3);
+        g.fillStyle = "rgba(255,255,255,0.95)";
+        g.font = "800 56px -apple-system,PingFang SC,Microsoft YaHei,sans-serif";
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText(labels[i], x + cell / 2, y + cell / 2 - 10);
+        g.font = "600 18px -apple-system,PingFang SC,Microsoft YaHei,sans-serif";
+        g.fillStyle = "rgba(255,255,255,0.85)";
+        g.fillText("示例格", x + cell / 2, y + cell / 2 + 28);
+      }
+      g.fillStyle = "rgba(0,0,0,0.35)";
+      g.fillRect(0, size - 36, size, 36);
+      g.fillStyle = "#fff";
+      g.font = "600 16px -apple-system,PingFang SC,Microsoft YaHei,sans-serif";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText("示例九宫格 · 可直接导出体验流程", size / 2, size - 18);
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = c.toDataURL("image/png");
+      });
+    }
+
+    async function loadDemoTrial() {
+      try {
+        applyJimengPreset({ silent: true });
+        scriptInput.value = DEMO_SCRIPT;
+        const img = await buildDemoGridImage();
+        baseImage = img;
+        outputW = img.naturalWidth || img.width;
+        outputH = img.naturalHeight || img.height;
+        cellPatch = null;
+        dropzone.classList.add("has-image");
+        ensureSubtitleBoxes();
+        fillLinesFromScript({ silent: true });
+        syncBaseImageUi();
+        render();
+        savePrefs();
+        showActionToast("示例已加载 · 可点「导出 PNG」", "success");
+      } catch (err) {
+        console.error(err);
+        showActionToast("示例加载失败", "warn");
+      }
+    }
+
+    async function copyShareText() {
+      const url = getShareUrl();
+      const text = [
+        "【即梦九宫格字幕助手】",
+        `在线打开：${url}`,
+        "",
+        "三步上手：",
+        "1. 从即梦下载/复制 3×3 九宫格图",
+        "2. 拖入网页，或 Ctrl+V 粘贴",
+        "3. 按三行写脚本（上/中/下）→ 生成字幕 → 导出 PNG",
+        "",
+        "也可点「一键试用示例」先看效果。",
+        "图片仅在浏览器本地处理，不上传服务器。"
+      ].join("\n");
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.left = "-9999px";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        showActionToast("分享文案已复制", "success");
+      } catch (err) {
+        console.error(err);
+        showActionToast("复制失败，请手动复制页脚链接", "warn");
+      }
+    }
+
+    document.getElementById("demoBtn")?.addEventListener("click", () => loadDemoTrial());
+    document.getElementById("jimengPresetBtn")?.addEventListener("click", () => applyJimengPreset());
+    document.getElementById("shareCopyBtn")?.addEventListener("click", () => copyShareText());
+    document.getElementById("proModeToggle")?.addEventListener("change", e => {
+      setProMode(!!e.target.checked);
+      savePrefs();
+    });
+    // 恢复完整功能开关
+    try {
+      if (localStorage.getItem("vedio-design-pro-mode") === "1") {
+        setProMode(true, { silent: true });
+      }
+    } catch (_) { /* ignore */ }
+    // 页脚链接与当前环境对齐
+    const shareLink = document.getElementById("shareLink");
+    if (shareLink) shareLink.href = getShareUrl();
   </script>
   <button id="helpFab" class="helpFab print-hide" type="button" title="快捷键帮助 (?)" aria-label="打开帮助">?</button>
   <div id="helpModal" class="helpModal" role="dialog" aria-modal="true" aria-label="快捷键帮助">
@@ -3494,11 +3736,11 @@
         <li><kbd>Ctrl</kbd>/<kbd>Shift</kbd>+点击 多选字幕框</li>
         <li><kbd>Delete</kbd> 删除选中框 · <kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤回 · <kbd>Ctrl</kbd>+<kbd>Y</kbd> 重做</li>
         <li>点左/右分镜图选格，<kbd>Enter</kbd> 应用到当前宫格</li>
-        <li>默认九宫格 3×3；其它规格在「高级」里</li>
-        <li>脚本<strong>换行优先</strong>拆成上/中/下三排；总时长可选</li>
+        <li>默认<strong>精简模式</strong>：即梦 3×3 九宫格；勾选「完整功能」开分镜/批量</li>
+        <li>脚本<strong>换行优先</strong>拆成上/中/下三排；点「即梦预设」一键最优配置</li>
+        <li>「一键试用示例」无需自备图；「复制分享文案」转发给同事</li>
         <li>框位可记住；贴图后可自动生成字幕</li>
-        <li>「保存/打开项目」JSON；「导出 SRT」；「批量队列」多图 PNG</li>
-        <li>「导出纯画面」按白框裁掉标题/信息栏</li>
+        <li>图片仅在本机处理，不上传服务器</li>
         <li>按 <kbd>?</kbd> 再次打开本帮助</li>
       </ul>
       <div class="helpActions">
