@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="九宫格字幕精准叠加器：拖入 3×3 宫格图，自由拖拽字幕框，宫格分镜替换/镜像/互换，导出 PNG 或纯画面。">
+  <meta name="description" content="宫格字幕精准叠加器：2×2/3×3/4×4，样式模板，项目保存，批量导出 PNG 与 SRT，分镜替换，本地浏览器完成。">
   <meta name="theme-color" content="#007AFF">
   <title>九宫格字幕 · vedio-design</title>
   <style>
@@ -843,6 +843,31 @@
       .onboard-steps { grid-template-columns: 1fr; }
       .exportRow { grid-template-columns: 1fr; }
     }
+    .batchQueue {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 12px;
+      background: rgba(242,242,247,0.9);
+      border: 1px solid var(--line);
+      max-height: 160px;
+      overflow: auto;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .batchQueue:not([hidden]) { display: block; }
+    .batchQueue .item {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .batchQueue .item:last-child { border-bottom: 0; }
+    .batchQueue .ok { color: var(--green); font-weight: 600; }
+    .batchQueue .run { color: var(--primary); font-weight: 600; }
+    .batchQueue .err { color: var(--red); font-weight: 600; }
+    .batchActions { display: flex; gap: 8px; margin-top: 8px; }
+    .batchActions button { flex: 1; min-height: 36px; font-size: 13px; }
   </style>
 </head>
 <body>
@@ -893,6 +918,37 @@
             <input id="exportPrefix" type="text" value="九宫格" maxlength="40" placeholder="导出文件名前缀">
           </div>
         </div>
+        <div class="exportRow">
+          <div>
+            <label for="gridSpec">宫格规格</label>
+            <select id="gridSpec">
+              <option value="3x3" selected>3×3 九宫格</option>
+              <option value="2x2">2×2 四宫格</option>
+              <option value="1x3">1×3 竖三格</option>
+              <option value="3x1">3×1 横三格</option>
+              <option value="4x4">4×4 十六宫格</option>
+            </select>
+          </div>
+          <div>
+            <label for="styleTemplate">字幕样式模板</label>
+            <select id="styleTemplate">
+              <option value="oral" selected>口播白字描边</option>
+              <option value="bottomBar">底部白条</option>
+              <option value="captionSoft">半透明底栏</option>
+              <option value="ecommerce">电商价签</option>
+              <option value="minimal">极简无描边</option>
+            </select>
+          </div>
+        </div>
+        <div class="stackButtons" style="margin-top:10px;">
+          <button id="saveProjectBtn" class="secondary" type="button">保存项目</button>
+          <button id="loadProjectBtn" class="secondary" type="button">打开项目</button>
+          <button id="exportSrtBtn" class="secondary" type="button">导出 SRT</button>
+          <button id="batchPickBtn" class="orange" type="button">批量队列</button>
+        </div>
+        <input id="projectFileInput" class="hidden-file" type="file" accept="application/json,.json">
+        <input id="batchFileInput" class="hidden-file" type="file" accept="image/*" multiple>
+        <div id="batchQueue" class="batchQueue" hidden></div>
       </div>
 
       <div class="quickbar">
@@ -921,7 +977,7 @@
             <button id="addBoxBtn" class="secondary">添加框</button>
             <button id="deleteBoxBtn" class="warn">删除框</button>
             <button id="applyAllBtn" class="secondary">同步尺寸</button>
-            <button id="resetBtn" class="secondary">重置3x3</button>
+            <button id="resetBtn" class="secondary">重置宫格</button>
           </div>
         </div>
 
@@ -1479,40 +1535,82 @@
       render();
     }
 
-    function initBoxes() {
-      if (boxes.length) pushUndoState();
-      const cellW = 100 / 3;
-      const cellH = 100 / 3;
-      const boxH = 8.2;
-      boxes = Array.from({ length: 3 }, (_, i) => {
-        const row = i;
+    /* —— P0: grid layout state —— */
+    let gridCols = 3;
+    let gridRows = 3;
+    function gridCount() { return gridCols * gridRows; }
+    function parseGridSpec(spec) {
+      const map = {
+        "2x2": [2, 2],
+        "3x3": [3, 3],
+        "1x3": [1, 3],
+        "3x1": [3, 1],
+        "4x4": [4, 4]
+      };
+      return map[spec] || [3, 3];
+    }
+    function setGridSpec(spec, { resetBoxes = true, pushUndo = true, silent = false } = {}) {
+      const [c, r] = parseGridSpec(spec);
+      gridCols = c;
+      gridRows = r;
+      const sel = document.getElementById("gridSpec");
+      if (sel && sel.value !== spec) sel.value = spec;
+      rebuildCellSelects();
+      if (resetBoxes) {
+        if (pushUndo) initBoxes();
+        else resetBoxesWithoutUndo();
+      }
+      render();
+      if (!silent) showActionToast(`宫格 ${c}×${r}`, "success");
+    }
+    function cellOptionLabel(i) {
+      if (gridCols === 3 && gridRows === 3) {
+        const names = ["1 左上", "2 上中", "3 右上", "4 中左", "5 中间", "6 中右", "7 左下", "8 下中", "9 右下"];
+        return names[i] || `第 ${i + 1} 格`;
+      }
+      const col = i % gridCols;
+      const row = Math.floor(i / gridCols);
+      return `${i + 1}（R${row + 1}C${col + 1}）`;
+    }
+    function rebuildCellSelects() {
+      const n = gridCount();
+      ["donorCell", "targetCell"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const cur = Math.min(Number(el.value) || 0, n - 1);
+        el.innerHTML = Array.from({ length: n }, (_, i) =>
+          `<option value="${i}">${cellOptionLabel(i)}</option>`
+        ).join("");
+        el.value = String(Math.max(0, cur));
+      });
+    }
+    function defaultBoxesForGrid() {
+      const boxH = Math.max(6, 22 / Math.max(gridRows, 1));
+      // one full-width subtitle bar per row (classic 3-row layout scaled)
+      return Array.from({ length: gridRows }, (_, row) => {
+        const cellH = 100 / gridRows;
         return {
           x: 1.4,
-          y: (row + 1) * cellH - boxH - 1.2,
+          y: (row + 1) * cellH - boxH - 1.0,
           w: 100 - 2.8,
           h: boxH
         };
       });
+    }
+
+    function initBoxes() {
+      if (boxes.length) pushUndoState();
+      boxes = defaultBoxesForGrid();
       selected = 0;
-      selectedSet = new Set([0]);
+      selectedSet = new Set(boxes.length ? [0] : []);
       syncBoxInputs();
       render();
     }
 
     function resetBoxesWithoutUndo() {
-      const cellH = 100 / 3;
-      const boxH = 8.2;
-      boxes = Array.from({ length: 3 }, (_, i) => {
-        const row = i;
-        return {
-          x: 1.4,
-          y: (row + 1) * cellH - boxH - 1.2,
-          w: 100 - 2.8,
-          h: boxH
-        };
-      });
+      boxes = defaultBoxesForGrid();
       selected = 0;
-      selectedSet = new Set([0]);
+      selectedSet = new Set(boxes.length ? [0] : []);
       syncBoxInputs();
       render();
     }
@@ -1528,17 +1626,18 @@
       return text.replace(/\r/g, "").replace(/[ \t]+/g, " ").trim();
     }
 
-    function splitScriptToNine(text) {
+    function splitScriptToParts(text, parts = gridCount()) {
+      const n = Math.max(1, parts);
       const source = cleanText(text);
-      if (!source) return [];
+      if (!source) return Array.from({ length: n }, () => "");
       const pieces = source.match(/[^。！？!?，,；;：:\n]+[。！？!?，,；;：:]?/g) || [source];
       const totalChars = source.replace(/\s/g, "").length || 1;
-      const target = totalChars / 9;
+      const target = totalChars / n;
       const result = [];
       let current = "";
       for (const piece of pieces) {
         const next = current + piece;
-        if (result.length < 8 && current && next.replace(/\s/g, "").length > target * 1.18) {
+        if (result.length < n - 1 && current && next.replace(/\s/g, "").length > target * 1.18) {
           result.push(current.trim());
           current = piece;
         } else {
@@ -1546,12 +1645,15 @@
         }
       }
       if (current.trim()) result.push(current.trim());
-      while (result.length < 9) result.push("");
-      while (result.length > 9) {
+      while (result.length < n) result.push("");
+      while (result.length > n) {
         const last = result.pop();
         result[result.length - 1] += last;
       }
       return result;
+    }
+    function splitScriptToNine(text) {
+      return splitScriptToParts(text, gridCount());
     }
 
     function charWeight(line) {
@@ -1584,16 +1686,21 @@
     }
 
     function fillLinesFromScript() {
-      const lines = splitScriptToNine(scriptInput.value);
+      // 先保证有字幕框（默认每行一框），再按框数拆脚本
+      if (!boxes.length) resetBoxesWithoutUndo();
+      const n = Math.max(boxes.length || gridRows || 1, 1);
+      const lines = splitScriptToParts(scriptInput.value, n);
       const durations = durationsFor(lines);
       let t = 0;
+      const totalTarget = Math.max(8, Math.round(n * 1.6 * 10) / 10);
       linesInput.value = lines.map((line, i) => {
         const start = t;
         t = Math.round((t + durations[i]) * 10) / 10;
-        if (i === 8) t = 15;
+        if (i === n - 1) t = totalTarget;
         return `${formatTime(start)}-${formatTime(t)} | ${line}`;
       }).join("\n");
       render();
+      showActionToast(`已生成 ${n} 条字幕`, "success");
     }
 
     function parseLines() {
@@ -1636,11 +1743,12 @@
     }
 
     function gridCellRect(index, w, h) {
-      const safeIndex = Math.max(0, Math.min(8, Number(index) || 0));
-      const col = safeIndex % 3;
-      const row = Math.floor(safeIndex / 3);
-      const cellW = w / 3;
-      const cellH = h / 3;
+      const max = Math.max(0, gridCount() - 1);
+      const safeIndex = Math.max(0, Math.min(max, Number(index) || 0));
+      const col = safeIndex % gridCols;
+      const row = Math.floor(safeIndex / gridCols);
+      const cellW = w / gridCols;
+      const cellH = h / gridRows;
       return {
         x: Math.round(col * cellW),
         y: Math.round(row * cellH),
@@ -1657,9 +1765,9 @@
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
       if (x < 0 || y < 0 || x > rect.width || y > rect.height) return;
-      const col = Math.max(0, Math.min(2, Math.floor(x / (rect.width / 3))));
-      const row = Math.max(0, Math.min(2, Math.floor(y / (rect.height / 3))));
-      const index = row * 3 + col;
+      const col = Math.max(0, Math.min(gridCols - 1, Math.floor(x / (rect.width / gridCols))));
+      const row = Math.max(0, Math.min(gridRows - 1, Math.floor(y / (rect.height / gridRows))));
+      const index = row * gridCols + col;
       if (type === "target") {
         targetCellInput.value = String(index);
         cellPatchHint.textContent = `已锁定“较完美成品1”的第 ${index + 1} 格作为目标格。`;
@@ -1684,7 +1792,8 @@
 
     function rememberInternalSwapCell(type, index) {
       const pair = internalSwapSelection[type] || [];
-      const safeIndex = Math.max(0, Math.min(8, Number(index) || 0));
+      const max = Math.max(0, gridCount() - 1);
+      const safeIndex = Math.max(0, Math.min(max, Number(index) || 0));
       if (pair.length && pair[pair.length - 1] === safeIndex) {
         internalSwapSelection[type] = [safeIndex];
       } else {
@@ -1732,11 +1841,12 @@
         glow.classList.remove("is-visible");
         return;
       }
-      const safeIndex = Math.max(0, Math.min(8, Number(index) || 0));
-      const col = safeIndex % 3;
-      const row = Math.floor(safeIndex / 3);
-      const cellW = rect.width / 3;
-      const cellH = rect.height / 3;
+      const max = Math.max(0, gridCount() - 1);
+      const safeIndex = Math.max(0, Math.min(max, Number(index) || 0));
+      const col = safeIndex % gridCols;
+      const row = Math.floor(safeIndex / gridCols);
+      const cellW = rect.width / gridCols;
+      const cellH = rect.height / gridRows;
       glow.style.left = `${rect.left + col * cellW}px`;
       glow.style.top = `${rect.top + row * cellH}px`;
       glow.style.width = `${cellW}px`;
@@ -1840,15 +1950,64 @@
       return lines;
     }
 
+    /* —— P0: subtitle style templates —— */
+    const STYLE_TEMPLATES = {
+      oral: {
+        fontSize: 34, panelOpacity: 0, drawPanel: false, textStroke: true, showTime: true,
+        textColor: "#111827", strokeColor: "rgba(255,255,255,0.92)", panelColor: "255,255,255",
+        fontWeight: "800", fontFamily: '"PingFang SC","Microsoft YaHei","SimHei",Arial'
+      },
+      bottomBar: {
+        fontSize: 30, panelOpacity: 88, drawPanel: true, textStroke: false, showTime: false,
+        textColor: "#1c1c1e", strokeColor: "rgba(255,255,255,0.9)", panelColor: "255,255,255",
+        fontWeight: "700", fontFamily: '"PingFang SC","Microsoft YaHei",Arial'
+      },
+      captionSoft: {
+        fontSize: 32, panelOpacity: 55, drawPanel: true, textStroke: true, showTime: true,
+        textColor: "#ffffff", strokeColor: "rgba(0,0,0,0.55)", panelColor: "0,0,0",
+        fontWeight: "700", fontFamily: '"PingFang SC","Microsoft YaHei",Arial'
+      },
+      ecommerce: {
+        fontSize: 36, panelOpacity: 92, drawPanel: true, textStroke: false, showTime: false,
+        textColor: "#ffffff", strokeColor: "rgba(0,0,0,0.4)", panelColor: "255,59,48",
+        fontWeight: "800", fontFamily: '"PingFang SC","Microsoft YaHei",Arial'
+      },
+      minimal: {
+        fontSize: 28, panelOpacity: 0, drawPanel: false, textStroke: false, showTime: false,
+        textColor: "#ffffff", strokeColor: "rgba(0,0,0,0.5)", panelColor: "0,0,0",
+        fontWeight: "600", fontFamily: '-apple-system,"PingFang SC","Microsoft YaHei",Arial'
+      }
+    };
+    let activeStyleKey = "oral";
+    function getActiveStyle() {
+      return STYLE_TEMPLATES[activeStyleKey] || STYLE_TEMPLATES.oral;
+    }
+    function applyStyleTemplate(key, { silent = false } = {}) {
+      const style = STYLE_TEMPLATES[key];
+      if (!style) return;
+      activeStyleKey = key;
+      const sel = document.getElementById("styleTemplate");
+      if (sel) sel.value = key;
+      fontSizeInput.value = style.fontSize;
+      panelOpacityInput.value = style.panelOpacity;
+      drawPanelInput.checked = !!style.drawPanel;
+      textStrokeInput.checked = !!style.textStroke;
+      showTimeInput.checked = !!style.showTime;
+      syncToggleButtons();
+      render();
+      if (!silent) showActionToast(`样式：${sel?.selectedOptions?.[0]?.text || key}`, "success");
+    }
+
     function drawSubtitles(context, w, h, guides = true) {
       const rows = parseLines();
       const scale = w / 1080;
+      const style = getActiveStyle();
       const baseFont = Number(fontSizeInput.value) * scale;
       const opacity = Math.max(0, Math.min(100, Number(panelOpacityInput.value))) / 100;
       for (let i = 0; i < boxes.length; i++) {
         const b = boxToPixels(boxes[i], w, h);
         if (drawPanelInput.checked && opacity > 0) {
-          context.fillStyle = `rgba(255,255,255,${opacity})`;
+          context.fillStyle = `rgba(${style.panelColor},${opacity})`;
           context.fillRect(b.x, b.y, b.w, b.h);
         }
         if (maskOnlyInput.checked) {
@@ -1874,19 +2033,19 @@
         context.textAlign = "center";
         context.textBaseline = "top";
         if (showTimeInput.checked && rows[i].time) {
-          context.font = `700 ${timeSize}px "Microsoft YaHei", "SimHei", Arial`;
-          context.fillStyle = "#1f4d78";
+          context.font = `700 ${timeSize}px ${style.fontFamily}`;
+          context.fillStyle = style.textColor === "#ffffff" ? "rgba(255,255,255,0.85)" : "#1f4d78";
           context.fillText(rows[i].time, b.x + b.w / 2, y);
           y += timeSize * 1.35;
         }
-        context.font = `800 ${textSize}px "Microsoft YaHei", "SimHei", Arial`;
+        context.font = `${style.fontWeight} ${textSize}px ${style.fontFamily}`;
         const lines = wrapText(context, rows[i].text, b.w - padding * 2, 3);
         const lineH = textSize * 1.18;
-        context.fillStyle = "#111827";
+        context.fillStyle = style.textColor;
         for (const line of lines) {
           if (textStrokeInput.checked) {
             context.lineWidth = Math.max(3 * scale, textSize * 0.12);
-            context.strokeStyle = "rgba(255,255,255,0.9)";
+            context.strokeStyle = style.strokeColor;
             context.strokeText(line, b.x + b.w / 2, y);
           }
           context.fillText(line, b.x + b.w / 2, y);
@@ -2027,13 +2186,20 @@
 
     function activeIndices() {
       if (editAllInput.checked) return boxes.map((_, index) => index);
+      // row/column linkage assumes boxes aligned with grid cells when count matches
+      if (editColumnInput.checked && boxes.length === gridCount()) {
+        const column = selected % gridCols;
+        return boxes.map((_, index) => index).filter(index => index % gridCols === column);
+      }
+      if (editRowInput.checked && boxes.length === gridCount()) {
+        const row = Math.floor(selected / gridCols);
+        return boxes.map((_, index) => index).filter(index => Math.floor(index / gridCols) === row);
+      }
       if (editColumnInput.checked) {
-        const column = selected % 3;
-        return boxes.map((_, index) => index).filter(index => index % 3 === column);
+        return [selected];
       }
       if (editRowInput.checked) {
-        const rowStart = Math.floor(selected / 3) * 3;
-        return [rowStart, rowStart + 1, rowStart + 2].filter(index => index < boxes.length);
+        return [selected];
       }
       const multi = selectedIndices();
       return multi.length ? multi : [selected];
@@ -2737,6 +2903,7 @@
     const exportPrefixEl = document.getElementById("exportPrefix");
     function savePrefs() {
       try {
+        const gridSpecElPref = document.getElementById("gridSpec");
         const data = {
           script: scriptInput.value,
           fontSize: fontSizeInput.value,
@@ -2749,6 +2916,8 @@
           maskOnly: !!maskOnlyInput.checked,
           textStroke: !!textStrokeInput.checked,
           showEditGuides: !!showEditGuidesInput.checked,
+          styleKey: activeStyleKey,
+          gridSpec: gridSpecElPref ? gridSpecElPref.value : "3x3"
         };
         localStorage.setItem(LS_KEY, JSON.stringify(data));
       } catch (_) { /* ignore */ }
@@ -2769,6 +2938,8 @@
         if (typeof data.maskOnly === "boolean") maskOnlyInput.checked = data.maskOnly;
         if (typeof data.textStroke === "boolean") textStrokeInput.checked = data.textStroke;
         if (typeof data.showEditGuides === "boolean") showEditGuidesInput.checked = data.showEditGuides;
+        if (data.gridSpec) setGridSpec(data.gridSpec, { resetBoxes: true, pushUndo: false, silent: true });
+        if (data.styleKey && STYLE_TEMPLATES[data.styleKey]) applyStyleTemplate(data.styleKey, { silent: true });
         syncToggleButtons();
         render();
       } catch (_) { /* ignore */ }
@@ -2784,6 +2955,8 @@
     });
     loadPrefs();
     syncBaseImageUi();
+    rebuildCellSelects();
+    if (!boxes.length) resetBoxesWithoutUndo();
 
     // A1 onboard dismiss
     const onboard = document.getElementById("onboard");
@@ -2798,6 +2971,288 @@
         onboard.classList.remove("open");
         try { localStorage.setItem("vedio-design-onboard-dismissed", "1"); } catch (_) {}
       });
+    }
+
+    /* —— P0 features: grid / style / project / batch / srt —— */
+    const gridSpecEl = document.getElementById("gridSpec");
+    const styleTemplateEl = document.getElementById("styleTemplate");
+    if (gridSpecEl) {
+      gridSpecEl.addEventListener("change", () => {
+        setGridSpec(gridSpecEl.value, { resetBoxes: true, pushUndo: true });
+        savePrefs();
+      });
+    }
+    if (styleTemplateEl) {
+      styleTemplateEl.addEventListener("change", () => {
+        applyStyleTemplate(styleTemplateEl.value);
+        savePrefs();
+      });
+    }
+
+    function collectProjectData() {
+      return {
+        version: 2,
+        app: "vedio-design",
+        savedAt: new Date().toISOString(),
+        grid: { cols: gridCols, rows: gridRows, spec: gridSpecEl ? gridSpecEl.value : "3x3" },
+        styleKey: activeStyleKey,
+        script: scriptInput.value,
+        lines: linesInput.value,
+        boxes: cloneBoxes(),
+        settings: {
+          fontSize: fontSizeInput.value,
+          panelOpacity: panelOpacityInput.value,
+          exportMode: exportModeInput.value,
+          exportScale: exportScaleEl ? exportScaleEl.value : "1",
+          exportPrefix: exportPrefixEl ? exportPrefixEl.value : "九宫格",
+          showTime: !!showTimeInput.checked,
+          drawPanel: !!drawPanelInput.checked,
+          maskOnly: !!maskOnlyInput.checked,
+          textStroke: !!textStrokeInput.checked,
+          showEditGuides: !!showEditGuidesInput.checked
+        },
+        baseImageDataUrl: baseImage ? baseImageToDataUrl() : "",
+        donorImageDataUrl: donorImage ? imageToDataUrl(donorImage) : ""
+      };
+    }
+
+    function downloadJson(obj, filename) {
+      const blob = new Blob([JSON.stringify(obj)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+
+    function loadImageFromDataUrl(dataUrl) {
+      return new Promise((resolve, reject) => {
+        if (!dataUrl) return resolve(null);
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = dataUrl;
+      });
+    }
+
+    async function applyProjectData(data) {
+      if (!data || data.app !== "vedio-design") {
+        showActionToast("不是有效的项目文件", "warn");
+        return;
+      }
+      const spec = data.grid?.spec || `${data.grid?.cols || 3}x${data.grid?.rows || 3}`;
+      setGridSpec(spec, { resetBoxes: false, pushUndo: false, silent: true });
+      if (data.styleKey) applyStyleTemplate(data.styleKey, { silent: true });
+      if (typeof data.script === "string") scriptInput.value = data.script;
+      if (typeof data.lines === "string") linesInput.value = data.lines;
+      const s = data.settings || {};
+      if (s.fontSize != null) fontSizeInput.value = s.fontSize;
+      if (s.panelOpacity != null) panelOpacityInput.value = s.panelOpacity;
+      if (s.exportMode != null) exportModeInput.value = s.exportMode;
+      if (exportScaleEl && s.exportScale != null) exportScaleEl.value = s.exportScale;
+      if (exportPrefixEl && s.exportPrefix != null) exportPrefixEl.value = s.exportPrefix;
+      if (typeof s.showTime === "boolean") showTimeInput.checked = s.showTime;
+      if (typeof s.drawPanel === "boolean") drawPanelInput.checked = s.drawPanel;
+      if (typeof s.maskOnly === "boolean") maskOnlyInput.checked = s.maskOnly;
+      if (typeof s.textStroke === "boolean") textStrokeInput.checked = s.textStroke;
+      if (typeof s.showEditGuides === "boolean") showEditGuidesInput.checked = s.showEditGuides;
+      if (Array.isArray(data.boxes) && data.boxes.length) {
+        boxes = cloneBoxes(data.boxes);
+        selected = 0;
+        selectedSet = new Set([0]);
+      } else {
+        resetBoxesWithoutUndo();
+      }
+      const base = await loadImageFromDataUrl(data.baseImageDataUrl);
+      if (base) {
+        baseImage = base;
+        outputW = base.naturalWidth || base.width;
+        outputH = base.naturalHeight || base.height;
+        dropzone.classList.add("has-image");
+        targetPreviewDropzone.classList.add("has-image");
+        targetPreviewImg.src = data.baseImageDataUrl;
+        bigTargetPreviewBody.classList.add("has-image");
+        bigTargetPreviewImg.src = data.baseImageDataUrl;
+      }
+      const donor = await loadImageFromDataUrl(data.donorImageDataUrl);
+      if (donor) {
+        donorImage = donor;
+        donorDropzone.classList.add("has-image");
+        donorPreviewImg.src = data.donorImageDataUrl;
+        bigDonorPreviewBody.classList.add("has-image");
+        bigDonorPreviewImg.src = data.donorImageDataUrl;
+      }
+      syncToggleButtons();
+      syncBoxInputs();
+      syncBaseImageUi();
+      render();
+      savePrefs();
+      showActionToast("项目已打开", "success");
+    }
+
+    document.getElementById("saveProjectBtn")?.addEventListener("click", () => {
+      const data = collectProjectData();
+      const size = (data.baseImageDataUrl?.length || 0) + (data.donorImageDataUrl?.length || 0);
+      if (size > 12 * 1024 * 1024) {
+        showActionToast("图片较大，保存可能较慢", "warn");
+      }
+      downloadJson(data, stampFilename("项目", "json"));
+      showActionToast("项目已保存", "success");
+    });
+    document.getElementById("loadProjectBtn")?.addEventListener("click", () => {
+      document.getElementById("projectFileInput")?.click();
+    });
+    document.getElementById("projectFileInput")?.addEventListener("change", async e => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      try {
+        const text = await file.text();
+        await applyProjectData(JSON.parse(text));
+      } catch (err) {
+        console.error(err);
+        showActionToast("打开项目失败", "warn");
+      }
+    });
+
+    function parseTimeToSeconds(token) {
+      // supports 00:01.6 or 00:00:01,600 or 00:00:01.600
+      if (!token) return null;
+      const t = token.trim().replace(",", ".");
+      const m = t.match(/(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)/) || t.match(/(\d+):(\d+(?:\.\d+)?)/);
+      if (!m) return null;
+      if (m.length === 4 && m[1] != null) {
+        return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+      }
+      return Number(m[1]) * 60 + Number(m[2]);
+    }
+    function secondsToSrt(t) {
+      const msTotal = Math.max(0, Math.round(t * 1000));
+      const hh = Math.floor(msTotal / 3600000);
+      const mm = Math.floor((msTotal % 3600000) / 60000);
+      const ss = Math.floor((msTotal % 60000) / 1000);
+      const ms = msTotal % 1000;
+      const p = n => String(n).padStart(2, "0");
+      return `${p(hh)}:${p(mm)}:${p(ss)},${String(ms).padStart(3, "0")}`;
+    }
+    function exportSrt() {
+      const rows = parseLines().filter(r => r.text);
+      if (!rows.length) {
+        showActionToast("没有可导出的字幕", "warn");
+        return;
+      }
+      let cursor = 0;
+      const blocks = rows.map((row, i) => {
+        let start = 0;
+        let end = 0;
+        if (row.time && row.time.includes("-")) {
+          const [a, b] = row.time.split("-");
+          start = parseTimeToSeconds(a) ?? cursor;
+          end = parseTimeToSeconds(b) ?? start + 1.5;
+        } else {
+          start = cursor;
+          end = cursor + 1.5;
+        }
+        if (end <= start) end = start + 1.2;
+        cursor = end;
+        return `${i + 1}\n${secondsToSrt(start)} --> ${secondsToSrt(end)}\n${row.text}\n`;
+      });
+      const blob = new Blob([blocks.join("\n")], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = stampFilename("字幕", "srt");
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      showActionToast("已导出 SRT", "success");
+    }
+    document.getElementById("exportSrtBtn")?.addEventListener("click", exportSrt);
+
+    // Batch queue
+    let batchQueue = [];
+    const batchQueueEl = document.getElementById("batchQueue");
+    function renderBatchQueue() {
+      if (!batchQueueEl) return;
+      if (!batchQueue.length) {
+        batchQueueEl.hidden = true;
+        batchQueueEl.innerHTML = "";
+        return;
+      }
+      batchQueueEl.hidden = false;
+      batchQueueEl.innerHTML = batchQueue.map((item, i) =>
+        `<div class="item"><span>${i + 1}. ${item.name}</span><span class="${item.status || ""}">${item.label || "待处理"}</span></div>`
+      ).join("") + `<div class="batchActions"><button type="button" id="batchRunBtn" class="success">开始批量导出</button><button type="button" id="batchClearBtn" class="secondary">清空队列</button></div>`;
+      document.getElementById("batchRunBtn")?.addEventListener("click", runBatchExport);
+      document.getElementById("batchClearBtn")?.addEventListener("click", () => {
+        batchQueue = [];
+        renderBatchQueue();
+        showActionToast("已清空队列", "warn");
+      });
+    }
+    document.getElementById("batchPickBtn")?.addEventListener("click", () => {
+      document.getElementById("batchFileInput")?.click();
+    });
+    document.getElementById("batchFileInput")?.addEventListener("change", e => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = "";
+      files.forEach(file => {
+        if (!file.type.startsWith("image/")) return;
+        batchQueue.push({ name: file.name, file, status: "", label: "待处理" });
+      });
+      renderBatchQueue();
+      if (files.length) showActionToast(`已加入 ${files.length} 张`, "success");
+    });
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+    async function runBatchExport() {
+      if (!batchQueue.length) return;
+      if (!linesInput.value.trim() && !scriptInput.value.trim()) {
+        showActionToast("请先填写脚本或字幕内容", "warn");
+        return;
+      }
+      showActionToast("批量导出开始…", "info");
+      for (let i = 0; i < batchQueue.length; i++) {
+        const item = batchQueue[i];
+        item.status = "run";
+        item.label = "处理中";
+        renderBatchQueue();
+        try {
+          await new Promise((resolve, reject) => {
+            readImageFile(item.file, img => {
+              try {
+                baseImage = img;
+                outputW = img.naturalWidth || img.width;
+                outputH = img.naturalHeight || img.height;
+                cellPatch = null;
+                dropzone.classList.add("has-image");
+                syncBaseImageUi();
+                if (!boxes.length) resetBoxesWithoutUndo();
+                if (scriptInput.value.trim() && !linesInput.value.trim()) fillLinesFromScript();
+                const exportCanvas = document.createElement("canvas");
+                render(exportCanvas, false);
+                const scaled = scaleCanvas(exportCanvas, getExportScale());
+                const a = document.createElement("a");
+                const baseName = item.name.replace(/\.[^.]+$/, "");
+                a.download = stampFilename(baseName.slice(0, 20) || "批量", "png");
+                a.href = scaled.toDataURL("image/png");
+                a.click();
+                item.status = "ok";
+                item.label = "已导出";
+                resolve();
+              } catch (err) {
+                reject(err);
+              }
+            });
+          });
+        } catch (err) {
+          console.error(err);
+          item.status = "err";
+          item.label = "失败";
+        }
+        renderBatchQueue();
+        await sleep(450);
+      }
+      render();
+      showActionToast("批量导出完成", "success");
     }
 
     const helpFab = document.getElementById("helpFab");
@@ -2828,10 +3283,13 @@
     <div class="helpCard">
       <h3>快捷键与用法</h3>
       <ul>
-        <li><kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴九宫格图</li>
+        <li><kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴宫格图</li>
         <li><kbd>Ctrl</kbd>/<kbd>Shift</kbd>+点击 多选字幕框</li>
         <li><kbd>Delete</kbd> 删除选中框 · <kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤回 · <kbd>Ctrl</kbd>+<kbd>Y</kbd> 重做</li>
         <li>点左/右分镜图选格，<kbd>Enter</kbd> 应用到当前宫格</li>
+        <li>宫格规格：2×2 / 3×3 / 4×4 等；字幕样式模板一键切换</li>
+        <li>「保存/打开项目」JSON 含图、框、脚本；「导出 SRT」字幕时间轴</li>
+        <li>「批量队列」多图共用当前字幕设置导出 PNG</li>
         <li>「导出纯画面」会按白框遮罩裁掉标题/信息栏</li>
         <li>脚本与字号等设置会自动记住（本机 localStorage）</li>
         <li>按 <kbd>?</kbd> 再次打开本帮助</li>
