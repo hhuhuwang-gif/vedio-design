@@ -708,9 +708,7 @@
       min-height: 200px;
       max-height: 36vh;
     }
-    body.work-dual .canvasScroller {
-      min-height: min(520px, 55vh);
-    }
+    /* dual canvas rules defined in dual section below */
     canvas {
       width: min(560px, 100%);
       height: auto;
@@ -1156,127 +1154,260 @@
     body.work-dual .previewWrap {
       max-height: calc(100dvh - 28px);
       overflow: auto;
+      border-radius: var(--radius-xl);
     }
     body.work-dual .comparePreviewArea {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      padding: 10px 12px 8px;
-      background: linear-gradient(180deg, #f8f9fc 0%, #eef1f6 100%);
+      gap: 12px;
+      padding: 12px 14px 10px;
+      background: linear-gradient(165deg, #f7f8fc 0%, #eef1f7 55%, #e8ecf4 100%);
       border-bottom: 1px solid var(--line);
       flex: 0 0 auto;
+      justify-items: center;
     }
     body.work-dual .comparePreviewCard {
       position: relative;
       min-height: 0;
-      border-radius: var(--radius-lg);
-      overflow: visible;
-      box-shadow: var(--shadow-soft);
-      background: var(--surface-solid);
+      width: 100%;
+      max-width: 420px;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+      background: #fff;
+      border: 1px solid rgba(60,60,67,0.08);
     }
-    /* 标题改为悬浮胶囊，不占高度、不压死整图顶部 */
+    /* 轻量顶标签，不挡图 */
     body.work-dual .comparePreviewTitle {
       position: absolute;
-      top: 8px;
+      top: 10px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 8;
       width: max-content;
-      max-width: calc(100% - 72px);
+      max-width: calc(100% - 88px);
       margin: 0;
-      padding: 5px 12px;
+      padding: 6px 14px;
       border-radius: 999px;
-      background: rgba(28, 28, 30, 0.48);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--ink);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(60,60,67,0.1);
       border-bottom: none;
-      font-size: 11px;
-      font-weight: 650;
-      letter-spacing: -0.01em;
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
       pointer-events: none;
       text-align: center;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
     }
-    body.work-dual .comparePreviewTitle span {
-      display: none; /* 缩短文案，少挡图 */
-    }
+    body.work-dual .comparePreviewTitle span { display: none; }
     body.work-dual .comparePreviewBody {
-      min-height: min(34vh, 320px);
-      max-height: min(38vh, 360px);
+      min-height: min(32vh, 300px);
+      max-height: min(36vh, 340px);
       aspect-ratio: 1 / 1;
       width: 100%;
-      padding: 6px;
+      padding: 10px;
       cursor: copy;
-      border-radius: var(--radius-lg);
+      border-radius: 22px;
       overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 30% 20%, rgba(0,122,255,0.04), transparent 50%),
+        #f4f6fa;
     }
     body.has-base-image.work-dual .comparePreviewBody {
-      min-height: min(30vh, 280px);
-      max-height: min(34vh, 320px);
+      min-height: min(28vh, 260px);
+      max-height: min(32vh, 300px);
     }
     body.work-dual .comparePreviewBody.has-image { cursor: cell; }
     body.work-dual .comparePreviewBody.active-paste-zone {
-      outline: 3px solid var(--orange);
+      outline: 3px solid rgba(255,149,0,0.9);
       outline-offset: -3px;
-      box-shadow: inset 0 0 0 2px rgba(255,149,0,0.25);
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,0.9), 0 0 0 4px rgba(255,149,0,0.15);
     }
     body.work-dual .previewImageStack {
       max-height: 100%;
-      border-radius: 12px;
+      max-width: 100%;
+      margin: 0 auto;
+      border-radius: 14px;
+      box-shadow: 0 6px 20px rgba(15,23,42,0.1);
     }
     body.work-dual .previewImageStack img {
-      max-height: min(32vh, 300px);
+      max-height: min(30vh, 280px);
+      max-width: 100%;
+      margin: 0 auto;
     }
-    /* 画布成品：可完整下滑查看，不再卡死 26vh */
+    body.work-dual .compareEmpty {
+      display: grid;
+      place-items: center;
+      text-align: center;
+      margin: auto;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+      line-height: 1.5;
+      padding: 16px;
+    }
+    body.work-dual .compareEmpty strong {
+      display: block;
+      margin-top: 4px;
+      color: var(--ink);
+      font-size: 14px;
+    }
+    /* 成品画布区：居中 + 放大镜工具条 */
     body.work-dual .canvasScroller {
-      min-height: 180px;
+      min-height: 200px;
       max-height: none;
       flex: 1 1 auto;
-      padding: 12px 12px 20px;
-      align-items: flex-start;
+      padding: 14px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.5), transparent 40%),
+        linear-gradient(45deg, #e9edf4 25%, transparent 25%),
+        linear-gradient(-45deg, #e9edf4 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e9edf4 75%),
+        linear-gradient(-45deg, transparent 75%, #e9edf4 75%);
+      background-size: auto, 20px 20px, 20px 20px, 20px 20px, 20px 20px;
+      background-position: 0 0, 0 0, 0 10px, 10px -10px, -10px 0;
     }
     body.has-base-image.work-dual .canvasScroller {
-      min-height: min(42vh, 520px);
+      min-height: min(46vh, 560px);
+    }
+    body.work-dual .resultToolbar {
+      display: none;
+      width: min(100%, 720px);
+      margin: 0 auto 12px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: rgba(28,28,30,0.88);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    body.has-base-image.work-dual .resultToolbar {
+      display: flex;
+    }
+    body.work-dual .resultToolbar span {
+      color: rgba(255,255,255,0.85);
+      font-size: 12px;
+      font-weight: 700;
+      margin-right: 4px;
+    }
+    body.work-dual .resultToolbar button {
+      min-height: 34px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 750;
+    }
+    body.work-dual .resultToolbar button.success { background: var(--green); }
+    body.work-dual .resultToolbar button.orange { background: var(--orange); }
+    body.work-dual .resultToolbar button.secondary {
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+    }
+    body.work-dual .canvasFrame {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: min(100%, 720px);
+      margin: 0 auto;
     }
     body.work-dual #canvas {
-      width: min(100%, 720px);
+      width: min(100%, 680px) !important;
       max-width: 100%;
       height: auto;
+      margin: 0 auto;
+      display: block;
+      border-radius: 20px;
+      box-shadow: 0 12px 40px rgba(15,23,42,0.12);
+      border: 1px solid rgba(255,255,255,0.8);
+      background: #fff;
+    }
+    body.work-dual .canvasZoomFab {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 6;
+      width: 44px;
+      height: 44px;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: rgba(0,122,255,0.95);
+      color: #fff;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: zoom-in;
+      box-shadow: 0 8px 22px rgba(0,122,255,0.4);
+      display: none;
+      place-items: center;
+    }
+    body.has-base-image.work-dual .canvasZoomFab {
+      display: grid;
+    }
+    body.work-dual .canvasZoomFab:hover {
+      transform: scale(1.06);
+      filter: brightness(1.05);
     }
     body.work-dual .previewHeader {
-      padding: 8px 12px 6px;
+      padding: 10px 14px 6px;
     }
     body.work-dual .dualStageHint {
-      padding: 4px 12px 6px !important;
+      padding: 2px 12px 8px !important;
       font-size: 11px !important;
+      color: var(--muted) !important;
+      text-align: center;
     }
+    body.work-dual .dualCanvasHint {
+      width: min(100%, 720px) !important;
+      margin: 0 auto 8px !important;
+      text-align: center !important;
+      font-size: 12px !important;
+      font-weight: 650 !important;
+      color: var(--muted) !important;
+    }
+    /* 卡片放大镜：始终在双图模式可见（有图更明显） */
     .dualCardZoom {
       position: absolute;
-      top: 8px;
-      right: 8px;
-      z-index: 9;
-      width: 34px;
-      height: 34px;
+      top: 10px;
+      right: 10px;
+      z-index: 10;
+      width: 40px;
+      height: 40px;
       min-height: 0;
       padding: 0;
       border-radius: 999px;
-      border: 0;
-      background: rgba(28,28,30,0.72);
+      border: 2px solid rgba(255,255,255,0.9);
+      background: rgba(0,122,255,0.92);
       color: #fff;
-      font-size: 15px;
+      font-size: 16px;
       font-weight: 800;
       cursor: zoom-in;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      box-shadow: 0 6px 18px rgba(0,122,255,0.35);
       display: none;
-      align-items: center;
-      justify-content: center;
+      place-items: center;
     }
-    body.work-dual .comparePreviewCard.has-img .dualCardZoom,
-    body.work-dual .comparePreviewBody.has-image ~ .dualCardZoom,
-    body.work-dual .comparePreviewCard:has(.has-image) .dualCardZoom {
+    body.work-dual .dualCardZoom {
       display: grid;
     }
-    .dualCardZoom:hover { background: rgba(0,122,255,0.9); filter: none; transform: scale(1.05); }
+    .dualCardZoom:hover {
+      background: #0062cc;
+      filter: none;
+      transform: scale(1.06);
+    }
     body.work-dual .cellSelectGlow {
       cursor: zoom-in;
       pointer-events: auto;
@@ -1284,32 +1415,48 @@
     body.work-dual .cellSelectGlow .cellNo {
       pointer-events: none;
     }
+    body.work-dual .canvasEmpty {
+      margin: 24px auto;
+      text-align: center;
+      align-items: center;
+    }
     body.work-dual .dualOpsBar {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
       margin-bottom: 8px;
+      padding: 4px;
+      border-radius: 18px;
+      background: rgba(120,120,128,0.1);
     }
     body.work-dual .dualOpsBar button {
       min-height: 42px;
       border-radius: 980px;
-      font-weight: 700;
+      font-weight: 750;
       font-size: 13px;
     }
     body.work-dual .dualOpsBar button.is-active {
-      box-shadow: 0 0 0 3px rgba(255,149,0,0.35);
+      box-shadow: 0 0 0 3px rgba(255,149,0,0.4);
+      transform: translateY(-1px);
     }
     body.work-dual .dualMetaLine {
       text-align: center;
       font-size: 12px;
       font-weight: 650;
       color: var(--muted);
-      margin: 6px 0 8px;
-      padding: 8px;
-      border-radius: 12px;
-      background: var(--surface-2);
+      margin: 4px 0 10px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #fff, var(--surface-2));
+      border: 1px solid var(--line);
     }
     body.work-dual .dualMetaLine strong { color: var(--primary); }
+    body.work-dual .topbar {
+      border-radius: var(--radius-xl);
+    }
+    body.work-dual .workModeTabs {
+      margin-bottom: 4px;
+    }
     body.work-collage .dualOpsBar,
     body.work-collage .dualMetaLine { display: none !important; }
     body:not(.work-dual) .dualOpsBar,
@@ -2098,7 +2245,7 @@
         </div>
         <div class="quickBlock dualOnly">
           <div class="quickTitle">最快用法 · 双图快修</div>
-          <p class="mini">① 左右投放 ② 点格 🔍/Z/X 查瑕疵 ③ 应用 ④ 复制左图结果。快捷：Z 左格 · X 右格 · Shift+C 复制结果</p>
+          <p class="mini">Z 左格 · X 右格 · V 放大成品 · Shift+C 复制 · 成品区有大 🔍</p>
         </div>
       </div>
       <aside class="sidePanel">
@@ -2208,10 +2355,17 @@
             <strong id="canvasEmptyTitle">还没有结果图</strong>
             <span id="canvasEmptyDesc">双图快修：先放左右图再替换；顺序拼板：拼满后复制/到画布</span>
           </div>
-          <div class="dualOnly dualCanvasHint" style="width:100%;text-align:center;font-size:11px;font-weight:650;color:var(--muted);padding:0 8px 8px;">
-            下方为左图成品（可完整滚动查看）· 点 🔍 或按 Z/X 放大当前格
+          <div class="dualOnly dualCanvasHint">左图成品居中显示 · 大 🔍 放大查瑕疵 · Shift+C 复制</div>
+          <div class="resultToolbar dualOnly" id="resultToolbar">
+            <span>成品预览</span>
+            <button type="button" id="zoomResultCanvasBtn" class="secondary">🔍 放大成品</button>
+            <button type="button" id="copyResultCanvasBtn" class="success">复制成品</button>
+            <button type="button" id="saveResultCanvasBtn" class="orange">存记忆箱</button>
           </div>
-          <canvas id="canvas" width="1080" height="1920"></canvas>
+          <div class="canvasFrame" id="canvasFrame">
+            <button type="button" class="canvasZoomFab" id="canvasZoomFab" title="放大成品查瑕疵">🔍</button>
+            <canvas id="canvas" width="1080" height="1920"></canvas>
+          </div>
         </div>
       </section>
     </section>
@@ -5852,41 +6006,42 @@
       openZoomPreview(got.piece, `${got.label}图第 ${got.idx + 1} 格 · 查瑕疵`);
     }
 
-    async function copyDualLeftResult() {
-      if (!baseImage) {
-        showActionToast("请先放入/生成左图结果", "warn");
+    function getDualResultCanvas() {
+      if (!baseImage) return null;
+      if (baseImage instanceof HTMLCanvasElement) return baseImage;
+      const c = document.createElement("canvas");
+      const w = baseImage.naturalWidth || baseImage.width;
+      const h = baseImage.naturalHeight || baseImage.height;
+      if (!w || !h) return null;
+      c.width = w;
+      c.height = h;
+      c.getContext("2d").drawImage(baseImage, 0, 0);
+      return c;
+    }
+
+    function zoomDualResultCanvas() {
+      const c = getDualResultCanvas();
+      if (!c) {
+        showActionToast("还没有成品图，请先放左图或应用替换", "warn");
         return;
       }
-      // baseImage 可能是 canvas 或 Image
-      let canvas;
-      if (baseImage instanceof HTMLCanvasElement) {
-        canvas = baseImage;
-      } else {
-        canvas = document.createElement("canvas");
-        const w = baseImage.naturalWidth || baseImage.width;
-        const h = baseImage.naturalHeight || baseImage.height;
-        canvas.width = w;
-        canvas.height = h;
-        canvas.getContext("2d").drawImage(baseImage, 0, 0);
+      openZoomPreview(c, "左图成品 · 放大查瑕疵");
+    }
+
+    async function copyDualLeftResult() {
+      const canvas = getDualResultCanvas();
+      if (!canvas) {
+        showActionToast("请先放入/生成左图结果", "warn");
+        return;
       }
       await copyCanvasToClipboard(canvas, { saveMemory: true, name: defaultProductName() + "_双图" });
     }
 
     async function saveDualLeftToMemory() {
-      if (!baseImage) {
+      const canvas = getDualResultCanvas();
+      if (!canvas) {
         showActionToast("请先放入/生成左图结果", "warn");
         return;
-      }
-      let canvas;
-      if (baseImage instanceof HTMLCanvasElement) {
-        canvas = baseImage;
-      } else {
-        canvas = document.createElement("canvas");
-        const w = baseImage.naturalWidth || baseImage.width;
-        const h = baseImage.naturalHeight || baseImage.height;
-        canvas.width = w;
-        canvas.height = h;
-        canvas.getContext("2d").drawImage(baseImage, 0, 0);
       }
       await saveCanvasToProductBox(canvas, { askName: true, suggestedName: defaultProductName() + "_双图" });
     }
@@ -6453,7 +6608,15 @@
     });
     document.getElementById("dualCopyResultBtn")?.addEventListener("click", () => copyDualLeftResult());
     document.getElementById("dualSaveMemoryBtn")?.addEventListener("click", () => saveDualLeftToMemory());
-    // 双图快捷键：Z 左格放大 · X 右格放大 · Shift+C 复制左图结果
+    document.getElementById("zoomResultCanvasBtn")?.addEventListener("click", () => zoomDualResultCanvas());
+    document.getElementById("canvasZoomFab")?.addEventListener("click", () => zoomDualResultCanvas());
+    document.getElementById("copyResultCanvasBtn")?.addEventListener("click", () => copyDualLeftResult());
+    document.getElementById("saveResultCanvasBtn")?.addEventListener("click", () => saveDualLeftToMemory());
+    // 双击成品画布放大
+    document.getElementById("canvas")?.addEventListener("dblclick", () => {
+      if (document.body.classList.contains("work-dual") && baseImage) zoomDualResultCanvas();
+    });
+    // 双图快捷键：Z 左格 · X 右格 · V 放大成品 · Shift+C 复制结果
     document.addEventListener("keydown", e => {
       if (!document.body.classList.contains("work-dual")) return;
       const t = e.target;
@@ -6467,6 +6630,9 @@
       } else if (k === "x" && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         zoomDualSelectedCell("donor");
+      } else if (k === "v" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+        e.preventDefault();
+        zoomDualResultCanvas();
       } else if (k === "c" && e.shiftKey && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         copyDualLeftResult();
