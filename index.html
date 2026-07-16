@@ -405,8 +405,9 @@
       position: relative;
       flex: 1;
       min-height: 380px;
-      display: grid;
-      place-items: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       padding: 14px;
       color: #8a95a6;
       font-size: 14px;
@@ -418,20 +419,34 @@
         linear-gradient(-45deg, transparent 75%, #f4f7fb 75%);
       background-size: 18px 18px;
       background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+      overflow: hidden;
     }
-    .comparePreviewBody img {
+    /* 叠层相对「真实图片盒子」定位，避免 fixed + backdrop-filter 错位 */
+    .previewImageStack {
+      position: relative;
       display: none;
       max-width: 100%;
-      max-height: 620px;
-      object-fit: contain;
-      border-radius: 6px;
+      line-height: 0;
+      border-radius: 8px;
+      overflow: hidden;
       box-shadow: 0 10px 24px rgba(17, 37, 67, 0.12);
       background: #fff;
     }
-    .comparePreviewBody.has-image img { display: block; }
+    .comparePreviewBody.has-image .previewImageStack { display: inline-block; }
+    .previewImageStack img {
+      display: block;
+      max-width: 100%;
+      max-height: 620px;
+      width: auto;
+      height: auto;
+      /* 不用 object-fit:contain 拉伸盒，保证元素框=画面 */
+      vertical-align: top;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
     .comparePreviewBody.has-image {
       cursor: cell;
-      transition: box-shadow 0.16s ease, outline-color 0.16s ease, transform 0.16s ease;
+      transition: box-shadow 0.16s ease, outline-color 0.16s ease;
     }
     .comparePreviewBody.has-image:hover {
       outline: 3px solid rgba(255, 204, 0, 0.9);
@@ -444,30 +459,32 @@
     .comparePreviewBody.has-image .compareEmpty { display: none; }
     .cellSelectGlow {
       display: none;
-      position: fixed;
+      position: absolute;
+      left: 0;
+      top: 0;
       pointer-events: none;
       box-sizing: border-box;
       border: 3px solid #ffcc00;
-      border-radius: 8px;
-      background: rgba(255, 204, 0, 0.18);
+      border-radius: 6px;
+      background: rgba(255, 204, 0, 0.2);
       box-shadow:
         0 0 0 2px rgba(255,255,255,0.95),
-        0 0 18px 6px rgba(255,204,0,0.55);
-      z-index: 50;
+        inset 0 0 12px rgba(255,204,0,0.25);
+      z-index: 3;
       align-items: center;
       justify-content: center;
     }
     .cellSelectGlow.is-visible { display: flex; }
     .cellSelectGlow .cellNo {
-      min-width: 36px;
-      height: 36px;
+      min-width: 32px;
+      height: 32px;
       padding: 0 8px;
       border-radius: 999px;
-      background: rgba(28, 28, 30, 0.88);
+      background: rgba(28, 28, 30, 0.9);
       color: #ffcc00;
-      font-size: 18px;
+      font-size: 16px;
       font-weight: 800;
-      line-height: 36px;
+      line-height: 32px;
       text-align: center;
       box-shadow: 0 4px 12px rgba(0,0,0,0.25);
     }
@@ -476,23 +493,29 @@
       background: rgba(0, 212, 255, 0.16);
       box-shadow:
         0 0 0 2px rgba(255,255,255,0.95),
-        0 0 18px 6px rgba(0,212,255,0.5);
-      z-index: 49;
+        inset 0 0 12px rgba(0,212,255,0.22);
+      z-index: 2;
     }
     .cellSelectGlow.swapCellGlow .cellNo {
       color: #00d4ff;
     }
     .previewGridLines {
       display: none;
-      position: fixed;
+      position: absolute;
+      left: 0;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 100%;
       pointer-events: none;
-      z-index: 47;
+      z-index: 1;
       box-sizing: border-box;
-      border: 1px solid rgba(255, 204, 0, 0.55);
+      border: 1px solid rgba(255, 204, 0, 0.65);
       background-image:
-        linear-gradient(to right, rgba(255,204,0,0.55) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255,204,0,0.55) 1px, transparent 1px);
-      background-origin: border-box;
+        linear-gradient(to right, rgba(255,204,0,0.65) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,204,0,0.65) 1px, transparent 1px);
+      background-size: calc(100% / 3) calc(100% / 3);
       box-shadow: inset 0 0 0 1px rgba(255,255,255,0.35);
     }
     .previewGridLines.is-visible { display: block; }
@@ -1043,7 +1066,7 @@
     .siteFooter a { color: var(--primary); text-decoration: none; }
   </style>
 </head>
-<body>
+<body class="subtitles-off">
   <main class="workspace">
     <header class="topbar">
       <div id="onboard" class="onboard open" role="region" aria-label="快速开始">
@@ -1073,12 +1096,12 @@
 
         <div class="topActions">
           <button id="pasteImageBtn" class="orange" type="button">粘贴图片</button>
-          <button id="subtitlesMasterBtn" class="subtitlesMasterBtn is-on" type="button" title="一键开关字幕叠层">字幕：开</button>
+          <button id="subtitlesMasterBtn" class="subtitlesMasterBtn is-off" type="button" title="一键开关字幕叠层">字幕：关</button>
           <button id="splitBtn" class="primary">生成字幕</button>
           <button id="cropGridBtn" class="secondary" type="button">纯画面</button>
           <button id="downloadBtn" class="success">导出 PNG</button>
         </div>
-        <input id="subtitlesEnabled" class="hiddenToggle" type="checkbox" checked>
+        <input id="subtitlesEnabled" class="hiddenToggle" type="checkbox">
         <div class="shareBar">
           <button id="demoBtn" class="primary" type="button">一键试用示例</button>
           <button id="jimengPresetBtn" class="secondary" type="button">即梦预设</button>
@@ -1303,18 +1326,22 @@
           <div class="comparePreviewCard">
             <div class="comparePreviewTitle">较完美成品1 <span>左：目标 · 点格选择</span></div>
             <div id="bigTargetPreviewBody" class="comparePreviewBody">
-              <img id="bigTargetPreviewImg" alt="">
-              <div id="targetGridLines" class="previewGridLines" aria-hidden="true"></div>
-              <div id="targetCellGlow" class="cellSelectGlow"><span class="cellNo">1</span></div>
+              <div class="previewImageStack" id="targetImageStack">
+                <img id="bigTargetPreviewImg" alt="">
+                <div id="targetGridLines" class="previewGridLines" aria-hidden="true"></div>
+                <div id="targetCellGlow" class="cellSelectGlow"><span class="cellNo">1</span></div>
+              </div>
               <div class="compareEmpty">还没有放入较完美成品1<br>点左侧“较完美成品1”后 Ctrl+V 粘贴</div>
             </div>
           </div>
           <div class="comparePreviewCard">
             <div class="comparePreviewTitle">要替换素材2 <span>右：素材 · 点格选择</span></div>
             <div id="bigDonorPreviewBody" class="comparePreviewBody">
-              <img id="bigDonorPreviewImg" alt="">
-              <div id="donorGridLines" class="previewGridLines" aria-hidden="true"></div>
-              <div id="donorCellGlow" class="cellSelectGlow"><span class="cellNo">1</span></div>
+              <div class="previewImageStack" id="donorImageStack">
+                <img id="bigDonorPreviewImg" alt="">
+                <div id="donorGridLines" class="previewGridLines" aria-hidden="true"></div>
+                <div id="donorCellGlow" class="cellSelectGlow"><span class="cellNo">1</span></div>
+              </div>
               <div class="compareEmpty">还没有放入要替换素材2<br>点左侧“要替换素材2”后 Ctrl+V 粘贴</div>
             </div>
           </div>
@@ -1428,17 +1455,22 @@
     const internalSwapSelection = { target: [], donor: [] };
     const BASE_PREVIEW_WIDTH = 700;
 
+    const targetImageStack = document.getElementById("targetImageStack");
+    const donorImageStack = document.getElementById("donorImageStack");
     const swapGlowEls = {
       target: [document.createElement("div"), document.createElement("div")],
       donor: [document.createElement("div"), document.createElement("div")]
     };
+    // 互换高亮必须挂在图片栈内，才能与格线/主选框同一坐标系
     swapGlowEls.target.forEach(el => {
       el.className = "cellSelectGlow swapCellGlow";
-      bigTargetPreviewBody.appendChild(el);
+      el.innerHTML = '<span class="cellNo"></span>';
+      (targetImageStack || bigTargetPreviewBody).appendChild(el);
     });
     swapGlowEls.donor.forEach(el => {
       el.className = "cellSelectGlow swapCellGlow";
-      bigDonorPreviewBody.appendChild(el);
+      el.innerHTML = '<span class="cellNo"></span>';
+      (donorImageStack || bigDonorPreviewBody).appendChild(el);
     });
 
     function cloneBoxes(source = boxes) {
@@ -2048,35 +2080,6 @@
       return { x: (w - dw) / 2, y: (h - dh) / 2, w: dw, h: dh };
     }
 
-    /**
-     * 预览 img 在 object-fit:contain 下真实画面区域（相对视口）。
-     * 选格/高亮必须用这块区域，不能用整个 img 盒子。
-     */
-    function getContainedImageMetrics(img) {
-      const rect = img.getBoundingClientRect();
-      const nw = img.naturalWidth || 0;
-      const nh = img.naturalHeight || 0;
-      if (!rect.width || !rect.height) {
-        return { ok: false, rect, contentLeft: 0, contentTop: 0, contentWidth: 0, contentHeight: 0 };
-      }
-      if (!nw || !nh) {
-        return {
-          ok: true,
-          rect,
-          contentLeft: 0,
-          contentTop: 0,
-          contentWidth: rect.width,
-          contentHeight: rect.height
-        };
-      }
-      const scale = Math.min(rect.width / nw, rect.height / nh);
-      const contentWidth = nw * scale;
-      const contentHeight = nh * scale;
-      const contentLeft = (rect.width - contentWidth) / 2;
-      const contentTop = (rect.height - contentHeight) / 2;
-      return { ok: true, rect, contentLeft, contentTop, contentWidth, contentHeight };
-    }
-
     function drawImageCover(context, image, w, h) {
       context.fillStyle = "#ffffff";
       context.fillRect(0, 0, w, h);
@@ -2122,34 +2125,32 @@
 
     function positionPreviewGridLines(img, overlayEl) {
       if (!overlayEl) return;
-      if (!img || !img.src || !img.naturalWidth) {
+      if (!img || !img.src || !(img.naturalWidth || img.complete)) {
         overlayEl.classList.remove("is-visible");
         return;
       }
-      const m = getContainedImageMetrics(img);
-      if (!m.ok || m.contentWidth < 8 || m.contentHeight < 8) {
-        overlayEl.classList.remove("is-visible");
-        return;
-      }
-      overlayEl.style.left = `${m.rect.left + m.contentLeft}px`;
-      overlayEl.style.top = `${m.rect.top + m.contentTop}px`;
-      overlayEl.style.width = `${m.contentWidth}px`;
-      overlayEl.style.height = `${m.contentHeight}px`;
-      overlayEl.style.backgroundSize = `${100 / gridCols}% ${100 / gridRows}%`;
+      // 叠在图片栈 0~100%，与画面同尺寸
+      overlayEl.style.left = "0";
+      overlayEl.style.top = "0";
+      overlayEl.style.right = "0";
+      overlayEl.style.bottom = "0";
+      overlayEl.style.width = "100%";
+      overlayEl.style.height = "100%";
+      overlayEl.style.backgroundSize = `${100 / Math.max(gridCols, 1)}% ${100 / Math.max(gridRows, 1)}%`;
       overlayEl.classList.add("is-visible");
     }
 
     function selectCellFromPreview(event, type) {
       const img = type === "target" ? bigTargetPreviewImg : bigDonorPreviewImg;
       if (!img || !img.src) return;
-      const m = getContainedImageMetrics(img);
-      if (!m.ok || !m.contentWidth || !m.contentHeight) return;
-      // 点击坐标映射到 object-fit:contain 真实画面，而不是 img 外框
-      const x = event.clientX - m.rect.left - m.contentLeft;
-      const y = event.clientY - m.rect.top - m.contentTop;
-      if (x < 0 || y < 0 || x > m.contentWidth || y > m.contentHeight) return;
-      const col = Math.max(0, Math.min(gridCols - 1, Math.floor(x / (m.contentWidth / gridCols))));
-      const row = Math.max(0, Math.min(gridRows - 1, Math.floor(y / (m.contentHeight / gridRows))));
+      // 只认点在图片上的坐标（图片栈内 img 盒子 = 真实画面）
+      const rect = img.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      if (x < 0 || y < 0 || x > rect.width || y > rect.height) return;
+      const col = Math.max(0, Math.min(gridCols - 1, Math.floor((x / rect.width) * gridCols)));
+      const row = Math.max(0, Math.min(gridRows - 1, Math.floor((y / rect.height) * gridRows)));
       const index = row * gridCols + col;
       if (type === "target") {
         targetCellInput.value = String(index);
@@ -2217,10 +2218,20 @@
       });
     }
 
+    function ensureGlowInImageStack(img, glow) {
+      if (!img || !glow) return;
+      const stack = img.closest(".previewImageStack") || img.parentElement;
+      if (stack && glow.parentElement !== stack) stack.appendChild(glow);
+    }
+
     function positionCellGlow(img, glow, index) {
-      if (!img || !glow || !img.src) return;
-      const m = getContainedImageMetrics(img);
-      if (!m.ok || m.contentWidth < 4 || m.contentHeight < 4) {
+      if (!img || !glow || !img.src) {
+        if (glow) glow.classList.remove("is-visible");
+        return;
+      }
+      ensureGlowInImageStack(img, glow);
+      const rect = img.getBoundingClientRect();
+      if (!rect.width || !rect.height) {
         glow.classList.remove("is-visible");
         return;
       }
@@ -2228,12 +2239,15 @@
       const safeIndex = Math.max(0, Math.min(max, Number(index) || 0));
       const col = safeIndex % gridCols;
       const row = Math.floor(safeIndex / gridCols);
-      const cellW = m.contentWidth / gridCols;
-      const cellH = m.contentHeight / gridRows;
-      glow.style.left = `${m.rect.left + m.contentLeft + col * cellW}px`;
-      glow.style.top = `${m.rect.top + m.contentTop + row * cellH}px`;
-      glow.style.width = `${cellW}px`;
-      glow.style.height = `${cellH}px`;
+      // 百分比相对 previewImageStack（与 img 同宽高）
+      const cellW = 100 / Math.max(gridCols, 1);
+      const cellH = 100 / Math.max(gridRows, 1);
+      glow.style.left = `${col * cellW}%`;
+      glow.style.top = `${row * cellH}%`;
+      glow.style.width = `${cellW}%`;
+      glow.style.height = `${cellH}%`;
+      glow.style.right = "auto";
+      glow.style.bottom = "auto";
       let badge = glow.querySelector(".cellNo");
       if (!badge) {
         badge = document.createElement("span");
@@ -2247,6 +2261,9 @@
     function updatePreviewOverlays() {
       positionPreviewGridLines(bigTargetPreviewImg, document.getElementById("targetGridLines"));
       positionPreviewGridLines(bigDonorPreviewImg, document.getElementById("donorGridLines"));
+      // 主选框挂回图片栈
+      if (targetCellGlow) ensureGlowInImageStack(bigTargetPreviewImg, targetCellGlow);
+      if (donorCellGlow) ensureGlowInImageStack(bigDonorPreviewImg, donorCellGlow);
       updateCellGlow("both");
       syncCellPickBadge();
     }
@@ -3929,7 +3946,7 @@
     const shareLink = document.getElementById("shareLink");
     if (shareLink) shareLink.href = getShareUrl();
 
-    /* 字幕一键开关 */
+    /* 字幕一键开关：默认关闭；仅当用户曾打开过才恢复开 */
     if (subtitlesMasterBtn) {
       subtitlesMasterBtn.addEventListener("click", () => {
         setSubtitlesEnabled(!subtitlesOn());
@@ -3938,10 +3955,10 @@
     }
     try {
       const savedSub = localStorage.getItem("vedio-design-subtitles-on");
-      if (savedSub === "0") setSubtitlesEnabled(false, { silent: true });
-      else syncSubtitlesMasterUi();
+      if (savedSub === "1") setSubtitlesEnabled(true, { silent: true });
+      else setSubtitlesEnabled(false, { silent: true });
     } catch (_) {
-      syncSubtitlesMasterUi();
+      setSubtitlesEnabled(false, { silent: true });
     }
     // 初始对齐选格高亮（滚动/缩放后由 updatePreviewOverlays 维护）
     requestAnimationFrame(() => updatePreviewOverlays());
