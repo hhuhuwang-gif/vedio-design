@@ -1,0 +1,2487 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="九宫格字幕精准叠加器：拖入 3×3 宫格图，自由拖拽字幕框，宫格分镜替换/镜像/互换，导出 PNG 或纯画面。">
+  <meta name="theme-color" content="#126d5b">
+  <title>九宫格字幕精准叠加器 · vedio-design</title>
+  <style>
+    :root {
+      --bg: #edf0f2;
+      --surface: #ffffff;
+      --surface-2: #f6f7f8;
+      --ink: #172033;
+      --muted: #667085;
+      --line: #d8dee7;
+      --primary: #126d5b;
+      --primary-2: #0d5447;
+      --soft: #e8f2ef;
+      --blue: #255fbd;
+      --red: #b42318;
+      --orange: #c45a18;
+      --radius: 12px;
+      --shadow: 0 16px 40px rgba(17, 37, 67, 0.10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    }
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(420px, 480px) minmax(520px, 1fr);
+      gap: 14px;
+      padding: 14px;
+      min-height: 100vh;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      align-self: start;
+      max-height: calc(100vh - 28px);
+      overflow: auto;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: 0 16px 40px rgba(17, 37, 67, 0.10);
+      padding: 14px;
+    }
+    .topMain {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    h1 { margin: 0; font-size: 24px; line-height: 1.18; }
+    h2 { margin: 0 0 10px; font-size: 15px; color: #1e2a3a; }
+    p { margin: 0 0 10px; color: var(--muted); line-height: 1.55; font-size: 13px; }
+    label { display: block; margin: 10px 0 5px; font-weight: 700; font-size: 13px; }
+    textarea, input, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 11px;
+      font: 14px/1.5 "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      color: var(--ink);
+      background: #fff;
+    }
+    textarea { resize: vertical; min-height: 92px; }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 14px;
+      min-height: 46px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 1px 0 rgba(0,0,0,0.04);
+    }
+    button:hover { filter: brightness(0.98); }
+    button.primary { background: var(--primary); }
+    button.success { background: #0f766e; }
+    button.secondary { background: #edf1f6; color: #17324d; border: 1px solid #d3dae5; }
+    button.warn { background: var(--red); }
+    button.orange { background: var(--orange); }
+    button:active { transform: translateY(1px); }
+    .dropzone {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 190px;
+      border: 2px dashed #8eb1a9;
+      border-radius: 8px;
+      background: #f3faf7;
+      text-align: center;
+      padding: 18px;
+      cursor: pointer;
+      transition: 0.15s ease;
+      user-select: none;
+    }
+    .dropzone strong { display: block; font-size: 15px; margin-bottom: 3px; color: #0d5447; }
+    .dropzone span { display: block; font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .dropzone.is-dragover,
+    .dropzone.is-paste-ready { border-color: var(--primary); background: #e8f8f1; transform: translateY(-1px); }
+    .dropzone.has-image { border-style: solid; background: #eef6f0; }
+    .hidden-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .topActions,
+    .quickGroup {
+      display: grid;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .topActions { grid-template-columns: repeat(4, 1fr); }
+    .topActions button { min-width: 0; }
+    .quickbar {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      align-items: stretch;
+      margin-top: 12px;
+    }
+    .quickBlock {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface-2);
+      padding: 10px;
+      min-width: 0;
+    }
+    .miniDropzone {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 96px;
+      border: 2px dashed #9fb4cc;
+      border-radius: 8px;
+      background: #f7fbff;
+      text-align: center;
+      padding: 12px;
+      cursor: pointer;
+      user-select: none;
+      color: #36516f;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .miniDropzone.has-image {
+      border-style: solid;
+      border-color: var(--primary);
+      background: #edf8f3;
+      color: #0d5447;
+      font-weight: 700;
+    }
+    .miniDropzone.is-dragover {
+      border-color: var(--primary);
+      background: #e8f8f1;
+      transform: translateY(-1px);
+    }
+    .quickBlock:has(#donorDropzone) { order: -10; }
+    .cellPreviewPair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .cellPreviewDrop {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      min-height: 260px;
+      overflow: hidden;
+      padding: 10px;
+      gap: 8px;
+    }
+    .cellPreviewDrop.active-paste {
+      border-color: var(--orange);
+      background: #fff7ed;
+    }
+    .cellPreviewDrop img {
+      display: none;
+      width: 100%;
+      height: 178px;
+      object-fit: contain;
+      border-radius: 6px;
+      background: #e9eef5;
+      border: 1px solid #d7e0ec;
+    }
+    .cellPreviewDrop.has-image img { display: block; }
+    .cellPreviewName {
+      padding: 7px 8px;
+      border-radius: 6px;
+      background: #17324d;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 900;
+      text-align: center;
+    }
+    .cellPreviewDrop span {
+      display: block;
+      pointer-events: none;
+      color: #475467;
+      font-size: 12px;
+      line-height: 1.45;
+      text-align: center;
+    }
+    .miniGridLabel {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      align-items: end;
+    }
+    .miniGridLabel label { margin-top: 0; }
+    .cellPatchHint {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #fff;
+      border: 1px solid #d9e2ef;
+      color: #475467;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .quickTitle {
+      margin-bottom: 8px;
+      color: #475467;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .stackButtons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .toggleButtons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .toggleButtons.batch {
+      grid-template-columns: 1fr 1fr;
+    }
+    .toggleButtons.three {
+      grid-template-columns: 1fr;
+    }
+    .toggleBtn {
+      background: #fff;
+      color: #17324d;
+      border: 1px solid #cfd8e6;
+    }
+    .toggleBtn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .hiddenToggle {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .check {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      min-height: 26px;
+    }
+    .check input { width: auto; }
+    .toggleStack {
+      display: grid;
+      gap: 8px;
+      min-width: 210px;
+    }
+    .boxList {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(42px, 1fr));
+      gap: 8px;
+    }
+    .boxList button {
+      min-height: 42px;
+      padding: 8px 0;
+      background: #fff;
+      color: #17324d;
+      border: 1px solid #ccd5e1;
+      font-size: 15px;
+    }
+    .boxList button.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .layout {
+      display: block;
+      min-width: 0;
+    }
+    .sidePanel,
+    .previewWrap {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 8px 22px rgba(17, 37, 67, 0.06);
+    }
+    .comparePreviewArea {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(260px, 430px));
+      justify-content: center;
+      align-items: start;
+      gap: 16px;
+      padding: 16px;
+      width: 100%;
+      border-bottom: 1px solid #e5e9f0;
+      background: linear-gradient(180deg, #f8fafc 0%, #edf2f7 100%);
+    }
+    .comparePreviewCard {
+      width: 100%;
+      min-height: 430px;
+      border: 1px solid #d6deeb;
+      border-radius: 14px;
+      background: #fff;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 14px 30px rgba(17,37,67,0.08);
+    }
+    .comparePreviewTitle {
+      padding: 11px 14px;
+      background: #17324d;
+      color: #fff;
+      font-weight: 900;
+      font-size: 15px;
+      border-bottom: 1px solid #d6deeb;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .comparePreviewTitle span {
+      color: rgba(255,255,255,0.72);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .comparePreviewBody {
+      position: relative;
+      flex: 1;
+      min-height: 380px;
+      display: grid;
+      place-items: center;
+      padding: 14px;
+      color: #8a95a6;
+      font-size: 14px;
+      text-align: center;
+      background:
+        linear-gradient(45deg, #f4f7fb 25%, transparent 25%),
+        linear-gradient(-45deg, #f4f7fb 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #f4f7fb 75%),
+        linear-gradient(-45deg, transparent 75%, #f4f7fb 75%);
+      background-size: 18px 18px;
+      background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+    }
+    .comparePreviewBody img {
+      display: none;
+      max-width: 100%;
+      max-height: 620px;
+      object-fit: contain;
+      border-radius: 6px;
+      box-shadow: 0 10px 24px rgba(17, 37, 67, 0.12);
+      background: #fff;
+    }
+    .comparePreviewBody.has-image img { display: block; }
+    .comparePreviewBody.has-image {
+      cursor: cell;
+      transition: box-shadow 0.16s ease, outline-color 0.16s ease, transform 0.16s ease;
+    }
+    .comparePreviewBody.has-image:hover {
+      outline: 3px solid rgba(255, 204, 0, 0.9);
+      outline-offset: -5px;
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,0.9), inset 0 0 28px rgba(255,204,0,0.26);
+    }
+    .comparePreviewBody.is-cell-clicked {
+      box-shadow: inset 0 0 0 5px rgba(255, 204, 0, 0.86), inset 0 0 34px rgba(255,204,0,0.36);
+    }
+    .comparePreviewBody.has-image .compareEmpty { display: none; }
+    .cellSelectGlow {
+      display: none;
+      position: fixed;
+      pointer-events: none;
+      border: 4px solid #ffcc00;
+      border-radius: 10px;
+      box-shadow:
+        0 0 0 3px rgba(255,255,255,0.95),
+        0 0 24px 10px rgba(255,204,0,0.76),
+        inset 0 0 18px rgba(255,204,0,0.35);
+      z-index: 50;
+    }
+    .cellSelectGlow.is-visible { display: block; }
+    .cellSelectGlow.swapCellGlow {
+      border-color: #00d4ff;
+      box-shadow:
+        0 0 0 3px rgba(255,255,255,0.95),
+        0 0 24px 10px rgba(0,212,255,0.62),
+        inset 0 0 18px rgba(0,212,255,0.32);
+      z-index: 49;
+    }
+    .actionToast {
+      position: fixed;
+      right: 24px;
+      top: 24px;
+      z-index: 9999;
+      min-width: 220px;
+      max-width: min(420px, calc(100vw - 48px));
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: rgba(23, 50, 77, 0.96);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 900;
+      box-shadow: 0 14px 34px rgba(17, 37, 67, 0.24);
+      opacity: 0;
+      transform: translateY(-10px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .actionToast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .actionToast.success { background: rgba(16, 126, 104, 0.96); }
+    .actionToast.warn { background: rgba(194, 88, 23, 0.96); }
+    .sidePanel {
+      max-height: none;
+      overflow: auto;
+      padding: 14px;
+      margin-top: 12px;
+    }
+    .controlBlock {
+      padding: 0 0 16px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #e5e9f0;
+    }
+    .controlBlock:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+    .sectionHead {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .sectionHead span:first-child {
+      font-size: 15px;
+      font-weight: 800;
+      color: #1e2a3a;
+    }
+    .sectionHead span:last-child {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .previewWrap {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: flex-start;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .previewHeader {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfd;
+      font-size: 13px;
+    }
+    .previewHeader strong {
+      font-size: 15px;
+    }
+    .previewHeader span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .canvasScroller {
+      width: 100%;
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 14px;
+      background:
+        linear-gradient(45deg, #e8edf3 25%, transparent 25%),
+        linear-gradient(-45deg, #e8edf3 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e8edf3 75%),
+        linear-gradient(-45deg, transparent 75%, #e8edf3 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+      min-height: calc(100vh - 96px);
+    }
+    canvas {
+      width: 700px;
+      height: auto;
+      background: #fff;
+      border: 1px solid #b9c3d0;
+      border-radius: 8px;
+      cursor: default;
+      flex: 0 0 auto;
+      box-shadow: 0 12px 30px rgba(17, 37, 67, 0.18);
+    }
+    canvas.is-hit-move { cursor: grab; }
+    canvas.is-dragging { cursor: grabbing; }
+    canvas.is-hit-resize { cursor: nwse-resize; }
+    body.sidebar-collapsed .workspace {
+      grid-template-columns: 1fr;
+    }
+    body.sidebar-collapsed .topbar {
+      display: none;
+    }
+    .restorePanelBtn {
+      display: none;
+      position: fixed;
+      left: 18px;
+      top: 18px;
+      z-index: 40;
+      background: var(--primary);
+      box-shadow: 0 10px 26px rgba(17, 37, 67, 0.18);
+    }
+    body.sidebar-collapsed .restorePanelBtn {
+      display: block;
+    }
+    .mini {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+      margin-top: 6px;
+    }
+    @media (max-width: 1180px) {
+      .workspace { grid-template-columns: 1fr; }
+      .topbar { position: static; max-height: none; }
+      .canvasScroller { min-height: 620px; }
+    }
+    @media (max-width: 720px) {
+      .workspace { padding: 10px; gap: 10px; }
+      .topMain,
+      .quickbar,
+      .layout,
+      .topActions,
+      .toggleButtons { grid-template-columns: 1fr; }
+      .comparePreviewArea { grid-template-columns: minmax(240px, 430px); }
+      .topActions,
+      .quickGroup { align-items: stretch; }
+      .topActions button,
+      .stackButtons button { width: 100%; }
+      .canvasScroller { min-height: 520px; padding: 10px; }
+      canvas { width: min(100%, 700px); }
+      h1 { font-size: 20px; }
+    }
+    /* Help overlay */
+    .helpFab {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 60;
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 900;
+      font-size: 18px;
+      box-shadow: 0 10px 26px rgba(17, 37, 67, 0.2);
+      min-height: 48px;
+      padding: 0;
+    }
+    .helpModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(17, 32, 51, 0.45);
+      place-items: center;
+      padding: 16px;
+    }
+    .helpModal.open { display: grid; }
+    .helpCard {
+      width: min(520px, 100%);
+      max-height: min(80vh, 640px);
+      overflow: auto;
+      background: #fff;
+      border-radius: 14px;
+      padding: 18px 18px 14px;
+      box-shadow: 0 20px 50px rgba(17, 37, 67, 0.22);
+    }
+    .helpCard h3 { margin: 0 0 10px; font-size: 18px; }
+    .helpCard ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .helpCard kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid #cfd8e6;
+      background: #f4f7fb;
+      font-size: 12px;
+      color: #17324d;
+    }
+    .helpActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .versionTag {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--soft);
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+  </style>
+</head>
+<body>
+  <main class="workspace">
+    <header class="topbar">
+      <div class="topMain">
+        <div class="brand">
+          <h1>九宫格字幕精准叠加器</h1>
+          <p>打开就先调图：拖图、调框、遮字、导出都放在顶部。<span class="versionTag">vedio-design v1.1</span></p>
+        </div>
+
+        <div id="dropzone" class="dropzone">
+          <div>
+            <strong>拖入九宫格图片</strong>
+            <span id="dropHint">PNG / JPG / WebP，点击这里也能选文件；复制图片后可直接 Ctrl+V 粘贴</span>
+          </div>
+          <input id="imageInput" class="hidden-file" type="file" accept="image/*">
+        </div>
+
+        <div class="topActions">
+          <button id="pasteImageBtn" class="orange" type="button">粘贴图片</button>
+          <button id="splitBtn" class="primary">生成字幕</button>
+          <button id="cropGridBtn" class="secondary" type="button">导出纯画面</button>
+          <button id="downloadBtn" class="success">导出PNG</button>
+        </div>
+      </div>
+
+      <div class="quickbar">
+        <div class="quickBlock toggleStack">
+          <div class="quickTitle">批量拖动</div>
+          <input id="multiSelect" class="hiddenToggle" type="checkbox">
+          <input id="editRow" class="hiddenToggle" type="checkbox">
+          <input id="editColumn" class="hiddenToggle" type="checkbox">
+          <input id="editAll" class="hiddenToggle" type="checkbox">
+          <div class="toggleButtons batch">
+            <button id="multiSelectBtn" class="toggleBtn" type="button">多选模式</button>
+            <button id="editRowBtn" class="toggleBtn" type="button">同排联动</button>
+            <button id="editColumnBtn" class="toggleBtn" type="button">竖排联动</button>
+            <button id="editAllBtn" class="toggleBtn" type="button">全部联动</button>
+          </div>
+        </div>
+
+        <div class="quickBlock">
+          <div class="quickTitle">选字幕框</div>
+          <div class="boxList" id="boxButtons"></div>
+        </div>
+
+        <div class="quickBlock">
+          <div class="quickTitle">框操作</div>
+          <div class="stackButtons">
+            <button id="addBoxBtn" class="secondary">添加框</button>
+            <button id="deleteBoxBtn" class="warn">删除框</button>
+            <button id="applyAllBtn" class="secondary">同步尺寸</button>
+            <button id="resetBtn" class="secondary">重置3x3</button>
+          </div>
+        </div>
+
+        <div class="quickBlock">
+          <div class="quickTitle">宫格分镜替换</div>
+          <div class="cellPreviewPair">
+            <div id="targetPreviewDropzone" class="miniDropzone cellPreviewDrop active-paste">
+              <div class="cellPreviewName">较完美成品1</div>
+              <img id="targetPreviewImg" alt="">
+              <span id="targetDropText">左边放较完美成品1<br>单击选中，双击上传，Ctrl+V 粘贴</span>
+              <input id="targetImageInput" class="hidden-file" type="file" accept="image/*">
+            </div>
+            <div id="donorDropzone" class="miniDropzone cellPreviewDrop">
+              <div class="cellPreviewName">要替换素材2</div>
+              <img id="donorPreviewImg" alt="">
+              <span id="donorDropText">右边放要替换素材2<br>单击选中，双击上传，Ctrl+V 粘贴</span>
+              <input id="donorImageInput" class="hidden-file" type="file" accept="image/*">
+            </div>
+          </div>
+          <div class="miniGridLabel" style="margin-top:10px;">
+            <div>
+              <label for="donorCell">素材格</label>
+              <select id="donorCell">
+                <option value="0">1 左上</option><option value="1">2 上中</option><option value="2">3 右上</option>
+                <option value="3">4 中左</option><option value="4">5 中间</option><option value="5">6 中右</option>
+                <option value="6">7 左下</option><option value="7">8 下中</option><option value="8">9 右下</option>
+              </select>
+            </div>
+            <div>
+              <label for="targetCell">目标格</label>
+              <select id="targetCell">
+                <option value="0">1 左上</option><option value="1">2 上中</option><option value="2">3 右上</option>
+                <option value="3">4 中左</option><option value="4">5 中间</option><option value="5">6 中右</option>
+                <option value="6">7 左下</option><option value="7">8 下中</option><option value="8">9 右下</option>
+              </select>
+            </div>
+          </div>
+          <div class="stackButtons" style="margin-top:10px;">
+            <button id="previewPatchBtn" class="secondary" type="button">预览覆盖</button>
+            <button id="applyPatchBtn" class="success" type="button">应用到当前图</button>
+            <button id="mirrorTargetCellBtn" class="success" type="button">镜像左图当前格</button>
+            <button id="mirrorDonorCellBtn" class="success" type="button">镜像右图当前格</button>
+            <button id="swapTargetCellsBtn" class="success" type="button">左图内互换</button>
+            <button id="swapDonorCellsBtn" class="success" type="button">右图内互换</button>
+            <button id="exportCellBtn" class="secondary" type="button">导出小分镜</button>
+            <button id="clearPatchBtn" class="warn" type="button">清除预览</button>
+            <button id="undoLastChangeBtn" class="secondary" type="button">撤回</button>
+            <button id="redoLastChangeBtn" class="secondary" type="button">返回上一步</button>
+          </div>
+          <div class="cellPatchHint" id="cellPatchHint">用法：点左图选目标格，点右图选素材格，按 Enter 或点“应用到当前图”生效；同一张图里连续点两个分镜，再点“左图内互换/右图内互换”可调换位置；“镜像当前格”只翻转选中的单格；Ctrl+Z 撤回，Ctrl+Y 返回上一步。</div>
+        </div>
+
+        <div class="quickBlock">
+          <div class="quickTitle">最快用法</div>
+          <p class="mini">Ctrl/Shift 点击可多选，Delete 删除选中框，Ctrl+Z 撤销。要无白遮罩就用框盖住标题/信息栏，点“导出纯画面”会直接剪掉这些文字带。</p>
+        </div>
+      </div>
+      <aside class="sidePanel">
+        <section class="controlBlock">
+          <div class="sectionHead"><span>脚本</span><span>自动拆分字幕</span></div>
+          <textarea id="scriptInput" placeholder="把完整脚本粘贴到这里。点顶部“生成字幕”，会自动拆分并分配时间码。"></textarea>
+          <div class="grid2" style="margin-top:10px;">
+            <button id="clearBtn" class="secondary">清空字幕</button>
+          </div>
+        </section>
+
+        <section class="controlBlock">
+          <div class="sectionHead"><span>字幕内容</span><span>每行对应一格</span></div>
+          <p>可以只写字幕，也可以写“00:00.0-00:01.6 | 字幕”。</p>
+          <textarea id="linesInput" style="min-height: 168px;" placeholder="00:00.0-00:01.6 | 第一格字幕&#10;00:01.6-00:03.2 | 第二格字幕"></textarea>
+        </section>
+
+        <section class="controlBlock">
+          <div class="sectionHead"><span>当前字幕框位置</span><span>最小宽高 1%</span></div>
+          <div class="grid4">
+            <div><label for="boxX">X%</label><input id="boxX" type="number" step="0.1"></div>
+            <div><label for="boxY">Y%</label><input id="boxY" type="number" step="0.1"></div>
+            <div><label for="boxW">宽%</label><input id="boxW" type="number" step="0.1" min="1"></div>
+            <div><label for="boxH">高%</label><input id="boxH" type="number" step="0.1" min="1"></div>
+          </div>
+          <p class="mini">数值适合精修；粗调直接在右侧预览图上拖动字幕框。</p>
+        </section>
+
+        <section class="controlBlock">
+          <div class="sectionHead"><span>字幕与导出</span><span>无字版也在这里</span></div>
+          <div class="grid3">
+            <div><label for="fontSize">字号</label><input id="fontSize" type="number" value="34" min="12" max="90"></div>
+            <div><label for="panelOpacity">白底透明度</label><input id="panelOpacity" type="number" value="0" min="0" max="100"></div>
+            <div><label for="exportMode">导出尺寸</label><select id="exportMode"><option value="original" selected>原图尺寸</option><option value="1080x1920">9:16 1080x1920</option><option value="2160x3840">9:16 2160x3840</option></select></div>
+          </div>
+          <input id="showTime" class="hiddenToggle" type="checkbox" checked>
+          <input id="drawPanel" class="hiddenToggle" type="checkbox">
+          <input id="maskOnly" class="hiddenToggle" type="checkbox">
+          <input id="textStroke" class="hiddenToggle" type="checkbox" checked>
+          <input id="showEditGuides" class="hiddenToggle" type="checkbox" checked>
+          <div class="toggleButtons three" style="margin-top:12px;">
+            <button id="showTimeBtn" class="toggleBtn" type="button">时间码：开</button>
+            <button id="drawPanelBtn" class="toggleBtn" type="button">白底遮罩：开</button>
+            <button id="maskOnlyBtn" class="toggleBtn" type="button">只遮旧字：关</button>
+            <button id="textStrokeBtn" class="toggleBtn" type="button">字幕描边：开</button>
+            <button id="showEditGuidesBtn" class="toggleBtn" type="button">拖拽边框：开</button>
+          </div>
+          <button id="togglePanelBtn" class="secondary" style="width:100%; margin-top:10px;">隐藏左侧栏</button>
+        </section>
+      </aside>
+    </header>
+    <button id="restorePanelBtn" class="restorePanelBtn" type="button">显示左侧栏</button>
+
+    <section class="layout">
+      <section class="previewWrap">
+        <div class="previewHeader">
+          <strong>预览区</strong>
+          <span>打开页面先调这里：拖字幕框移动，拖右下角缩放</span>
+        </div>
+        <div class="comparePreviewArea">
+          <div class="comparePreviewCard">
+            <div class="comparePreviewTitle">较完美成品1 <span>左：目标图</span></div>
+            <div id="bigTargetPreviewBody" class="comparePreviewBody">
+              <img id="bigTargetPreviewImg" alt="">
+              <div id="targetCellGlow" class="cellSelectGlow"></div>
+              <div class="compareEmpty">还没有放入较完美成品1<br>点左侧“较完美成品1”后 Ctrl+V 粘贴</div>
+            </div>
+          </div>
+          <div class="comparePreviewCard">
+            <div class="comparePreviewTitle">要替换素材2 <span>右：素材图</span></div>
+            <div id="bigDonorPreviewBody" class="comparePreviewBody">
+              <img id="bigDonorPreviewImg" alt="">
+              <div id="donorCellGlow" class="cellSelectGlow"></div>
+              <div class="compareEmpty">还没有放入要替换素材2<br>点左侧“要替换素材2”后 Ctrl+V 粘贴</div>
+            </div>
+          </div>
+        </div>
+        <div id="canvasScroller" class="canvasScroller">
+          <canvas id="canvas" width="1080" height="1920"></canvas>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div id="actionToast" class="actionToast" role="status" aria-live="polite"></div>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const canvasScroller = document.getElementById("canvasScroller");
+    const togglePanelBtn = document.getElementById("togglePanelBtn");
+    const restorePanelBtn = document.getElementById("restorePanelBtn");
+    const dropzone = document.getElementById("dropzone");
+    const dropHint = document.getElementById("dropHint");
+    const imageInput = document.getElementById("imageInput");
+    const pasteImageBtn = document.getElementById("pasteImageBtn");
+    const scriptInput = document.getElementById("scriptInput");
+    const linesInput = document.getElementById("linesInput");
+    const fontSizeInput = document.getElementById("fontSize");
+    const panelOpacityInput = document.getElementById("panelOpacity");
+    const exportModeInput = document.getElementById("exportMode");
+    const showTimeInput = document.getElementById("showTime");
+    const drawPanelInput = document.getElementById("drawPanel");
+    const maskOnlyInput = document.getElementById("maskOnly");
+    const textStrokeInput = document.getElementById("textStroke");
+    const showEditGuidesInput = document.getElementById("showEditGuides");
+    const multiSelectInput = document.getElementById("multiSelect");
+    const editRowInput = document.getElementById("editRow");
+    const editColumnInput = document.getElementById("editColumn");
+    const editAllInput = document.getElementById("editAll");
+    const toggleButtons = {
+      multiSelect: document.getElementById("multiSelectBtn"),
+      editRow: document.getElementById("editRowBtn"),
+      editColumn: document.getElementById("editColumnBtn"),
+      editAll: document.getElementById("editAllBtn"),
+      showTime: document.getElementById("showTimeBtn"),
+      drawPanel: document.getElementById("drawPanelBtn"),
+      maskOnly: document.getElementById("maskOnlyBtn"),
+      textStroke: document.getElementById("textStrokeBtn"),
+      showEditGuides: document.getElementById("showEditGuidesBtn")
+    };
+    const boxButtons = document.getElementById("boxButtons");
+    const boxXInput = document.getElementById("boxX");
+    const boxYInput = document.getElementById("boxY");
+    const boxWInput = document.getElementById("boxW");
+    const boxHInput = document.getElementById("boxH");
+    const targetPreviewDropzone = document.getElementById("targetPreviewDropzone");
+    const targetDropText = document.getElementById("targetDropText");
+    const targetImageInput = document.getElementById("targetImageInput");
+    const targetPreviewImg = document.getElementById("targetPreviewImg");
+    const bigTargetPreviewBody = document.getElementById("bigTargetPreviewBody");
+    const bigTargetPreviewImg = document.getElementById("bigTargetPreviewImg");
+    const targetCellGlow = document.getElementById("targetCellGlow");
+    const donorDropzone = document.getElementById("donorDropzone");
+    const donorDropText = document.getElementById("donorDropText");
+    const donorImageInput = document.getElementById("donorImageInput");
+    const donorPreviewImg = document.getElementById("donorPreviewImg");
+    const bigDonorPreviewBody = document.getElementById("bigDonorPreviewBody");
+    const bigDonorPreviewImg = document.getElementById("bigDonorPreviewImg");
+    const donorCellGlow = document.getElementById("donorCellGlow");
+    const donorCellInput = document.getElementById("donorCell");
+    const targetCellInput = document.getElementById("targetCell");
+    const cellPatchHint = document.getElementById("cellPatchHint");
+    const mirrorTargetCellBtn = document.getElementById("mirrorTargetCellBtn");
+    const mirrorDonorCellBtn = document.getElementById("mirrorDonorCellBtn");
+    const swapTargetCellsBtn = document.getElementById("swapTargetCellsBtn");
+    const swapDonorCellsBtn = document.getElementById("swapDonorCellsBtn");
+    const undoLastChangeBtn = document.getElementById("undoLastChangeBtn");
+    const redoLastChangeBtn = document.getElementById("redoLastChangeBtn");
+    const actionToast = document.getElementById("actionToast");
+    const quickbar = document.querySelector(".quickbar");
+    const cellPatchBlock = donorDropzone.closest(".quickBlock");
+    if (quickbar && cellPatchBlock) quickbar.prepend(cellPatchBlock);
+
+    let baseImage = null;
+    let donorImage = null;
+    let cellPatch = null;
+    let outputW = 1080;
+    let outputH = 1920;
+    let selected = 0;
+    let selectedSet = new Set([0]);
+    let boxes = [];
+    let dragState = null;
+    let undoStack = [];
+    let redoStack = [];
+    let imageUndoStack = [];
+    let imageRedoStack = [];
+    let pasteTarget = "base";
+    let actionToastTimer = null;
+    const internalSwapSelection = { target: [], donor: [] };
+    const BASE_PREVIEW_WIDTH = 700;
+
+    const swapGlowEls = {
+      target: [document.createElement("div"), document.createElement("div")],
+      donor: [document.createElement("div"), document.createElement("div")]
+    };
+    swapGlowEls.target.forEach(el => {
+      el.className = "cellSelectGlow swapCellGlow";
+      bigTargetPreviewBody.appendChild(el);
+    });
+    swapGlowEls.donor.forEach(el => {
+      el.className = "cellSelectGlow swapCellGlow";
+      bigDonorPreviewBody.appendChild(el);
+    });
+
+    function cloneBoxes(source = boxes) {
+      return source.map(box => ({ ...box }));
+    }
+
+    function selectedSnapshot() {
+      return {
+        selected: Math.max(0, Math.min(selected, boxes.length - 1)),
+        selectedSet: Array.from(selectedSet).filter(index => index >= 0 && index < boxes.length)
+      };
+    }
+
+    function showActionToast(message, type = "info") {
+      if (!actionToast) return;
+      clearTimeout(actionToastTimer);
+      actionToast.textContent = message;
+      actionToast.className = `actionToast ${type}`;
+      requestAnimationFrame(() => actionToast.classList.add("show"));
+      actionToastTimer = setTimeout(() => {
+        actionToast.classList.remove("show");
+      }, 1700);
+    }
+
+    function flashPreviewBody(type) {
+      const body = type === "target" ? bigTargetPreviewBody : bigDonorPreviewBody;
+      if (!body) return;
+      body.classList.remove("is-cell-clicked");
+      void body.offsetWidth;
+      body.classList.add("is-cell-clicked");
+      setTimeout(() => body.classList.remove("is-cell-clicked"), 220);
+    }
+
+    function stateSignature(source = boxes) {
+      return JSON.stringify(source);
+    }
+
+    function limitHistoryStack(stack, max) {
+      if (stack.length > max) stack.shift();
+    }
+
+    function currentSubtitleSnapshot() {
+      return {
+        boxes: cloneBoxes(),
+        selection: selectedSnapshot()
+      };
+    }
+
+    function restoreSubtitleSnapshot(snapshot) {
+      boxes = cloneBoxes(snapshot.boxes);
+      selected = Math.max(0, Math.min(snapshot.selection?.selected ?? 0, boxes.length - 1));
+      selectedSet = new Set((snapshot.selection?.selectedSet || [selected]).filter(index => index >= 0 && index < boxes.length));
+      if (!selectedSet.size && boxes.length) selectedSet.add(selected);
+      syncBoxInputs();
+      render();
+    }
+
+    function pushUndoState() {
+      undoStack.push(currentSubtitleSnapshot());
+      limitHistoryStack(undoStack, 80);
+      redoStack = [];
+      imageRedoStack = [];
+    }
+
+    function undoLastChange() {
+      const imagePrevious = imageUndoStack.pop();
+      if (imagePrevious) {
+        const current = currentImageSnapshot(imagePrevious.kind);
+        if (current) {
+          imageRedoStack.push(current);
+          limitHistoryStack(imageRedoStack, 50);
+        }
+        restoreBaseImageFromUndo(imagePrevious, "undo");
+        return;
+      }
+      const previous = undoStack.pop();
+      if (!previous) {
+        showActionToast("没有可撤回的操作", "warn");
+        return;
+      }
+      redoStack.push(currentSubtitleSnapshot());
+      limitHistoryStack(redoStack, 80);
+      restoreSubtitleSnapshot(previous);
+      showActionToast("已撤回上一步字幕操作", "warn");
+    }
+
+    function redoLastChange() {
+      const imageNext = imageRedoStack.pop();
+      if (imageNext) {
+        const current = currentImageSnapshot(imageNext.kind);
+        if (current) {
+          imageUndoStack.push(current);
+          limitHistoryStack(imageUndoStack, 50);
+        }
+        restoreBaseImageFromUndo(imageNext, "redo");
+        return;
+      }
+      const next = redoStack.pop();
+      if (!next) {
+        showActionToast("没有可返回的操作", "warn");
+        return;
+      }
+      undoStack.push(currentSubtitleSnapshot());
+      limitHistoryStack(undoStack, 80);
+      restoreSubtitleSnapshot(next);
+      showActionToast("已返回到撤回前的字幕状态", "success");
+    }
+
+    function imageToDataUrl(image) {
+      if (!image) return "";
+      if (typeof image.toDataURL === "function") return image.toDataURL("image/png");
+      const w = image.naturalWidth || image.width;
+      const h = image.naturalHeight || image.height;
+      if (!w || !h) return "";
+      const temp = document.createElement("canvas");
+      temp.width = w;
+      temp.height = h;
+      temp.getContext("2d").drawImage(image, 0, 0, w, h);
+      return temp.toDataURL("image/png");
+    }
+
+    function baseImageToDataUrl() {
+      return imageToDataUrl(baseImage);
+    }
+
+    function currentImageSnapshot(kind = "target") {
+      const dataUrl = kind === "donor" ? imageToDataUrl(donorImage) : baseImageToDataUrl();
+      if (!dataUrl) return null;
+      return {
+        kind,
+        dataUrl,
+        outputW,
+        outputH
+      };
+    }
+
+    function pushImageUndoState(kind = "target") {
+      const snapshot = currentImageSnapshot(kind);
+      if (!snapshot) return;
+      imageUndoStack.push(snapshot);
+      limitHistoryStack(imageUndoStack, 50);
+      redoStack = [];
+      imageRedoStack = [];
+    }
+
+    function restoreBaseImageFromUndo(snapshot, direction = "undo") {
+      if (!snapshot?.dataUrl) return;
+      const isRedo = direction === "redo";
+      const img = new Image();
+      img.onload = () => {
+        if (snapshot.kind === "donor") {
+          donorImage = img;
+          cellPatch = null;
+          donorDropzone.classList.add("has-image");
+          donorPreviewImg.src = snapshot.dataUrl;
+          bigDonorPreviewBody.classList.add("has-image");
+          bigDonorPreviewImg.src = snapshot.dataUrl;
+          donorDropText.innerHTML = `${isRedo ? "已返回上一步" : "已撤回上一次操作"}<br>要替换素材2已恢复`;
+          internalSwapSelection.donor = [];
+          cellPatchHint.textContent = isRedo ? "已返回到撤回前的右图分镜状态。" : "已用 Ctrl+Z 撤回右图上一次分镜操作。";
+          render();
+          updateCellGlow("donor");
+          showActionToast(isRedo ? "已返回右图分镜状态" : "已撤回右图分镜操作", isRedo ? "success" : "warn");
+          return;
+        }
+        baseImage = img;
+        outputW = snapshot.outputW || img.naturalWidth || img.width;
+        outputH = snapshot.outputH || img.naturalHeight || img.height;
+        cellPatch = null;
+        targetPreviewDropzone.classList.add("has-image");
+        targetPreviewImg.src = snapshot.dataUrl;
+        bigTargetPreviewBody.classList.add("has-image");
+        bigTargetPreviewImg.src = snapshot.dataUrl;
+        targetDropText.innerHTML = `${isRedo ? "已返回上一步" : "已撤回上一次操作"}<br>较完美成品1已恢复`;
+        cellPatchHint.textContent = isRedo ? "已返回到撤回前的左图分镜状态。" : "已用 Ctrl+Z 撤回左图上一次分镜操作。";
+        internalSwapSelection.target = [];
+        render();
+        updateCellGlow("target");
+        showActionToast(isRedo ? "已返回左图分镜状态" : "已撤回左图分镜操作", isRedo ? "success" : "warn");
+      };
+      img.src = snapshot.dataUrl;
+    }
+
+    function isSelected(index) {
+      return selectedSet.has(index);
+    }
+
+    function selectOnly(index) {
+      selected = Math.max(0, Math.min(index, boxes.length - 1));
+      selectedSet = new Set(boxes.length ? [selected] : []);
+      syncBoxInputs();
+      render();
+    }
+
+    function toggleBoxSelection(index) {
+      if (index < 0 || index >= boxes.length) return;
+      if (selectedSet.has(index) && selectedSet.size > 1) {
+        selectedSet.delete(index);
+      } else {
+        selectedSet.add(index);
+        selected = index;
+      }
+      if (!selectedSet.size) selectedSet.add(index);
+      syncBoxInputs();
+      render();
+    }
+
+    function selectedIndices() {
+      return Array.from(selectedSet).filter(index => index >= 0 && index < boxes.length).sort((a, b) => a - b);
+    }
+
+    function syncToggleButton(input, button, label) {
+      if (!button) return;
+      button.classList.toggle("active", input.checked);
+      button.textContent = `${label}：${input.checked ? "开" : "关"}`;
+    }
+
+    function syncToggleButtons() {
+      syncToggleButton(multiSelectInput, toggleButtons.multiSelect, "多选模式");
+      syncToggleButton(editRowInput, toggleButtons.editRow, "同排联动");
+      syncToggleButton(editColumnInput, toggleButtons.editColumn, "竖排联动");
+      syncToggleButton(editAllInput, toggleButtons.editAll, "全部联动");
+      syncToggleButton(showTimeInput, toggleButtons.showTime, "时间码");
+      syncToggleButton(drawPanelInput, toggleButtons.drawPanel, "白底遮罩");
+      syncToggleButton(maskOnlyInput, toggleButtons.maskOnly, "只遮旧字");
+      syncToggleButton(textStrokeInput, toggleButtons.textStroke, "字幕描边");
+      syncToggleButton(showEditGuidesInput, toggleButtons.showEditGuides, "拖拽边框");
+    }
+
+    function bindToggleButton(input, button, onChange) {
+      if (!button) return;
+      button.addEventListener("click", () => {
+        input.checked = !input.checked;
+        if (onChange) onChange();
+        syncToggleButtons();
+        render();
+      });
+    }
+
+    function normalizePanelOpacityControl(source = "input") {
+      const value = Math.max(0, Math.min(100, Number(panelOpacityInput.value) || 0));
+      panelOpacityInput.value = value;
+      if (source === "toggle") {
+        if (drawPanelInput.checked && value <= 0) {
+          panelOpacityInput.value = 100;
+          showActionToast("白底遮罩已打开，透明度已设为 100", "success");
+        } else if (!drawPanelInput.checked) {
+          panelOpacityInput.value = 0;
+          showActionToast("白底遮罩已关闭", "warn");
+        }
+      } else {
+        if (value > 0 && !drawPanelInput.checked) {
+          drawPanelInput.checked = true;
+          showActionToast("已自动打开白底遮罩", "success");
+        }
+        if (value <= 0 && drawPanelInput.checked) {
+          drawPanelInput.checked = false;
+          showActionToast("透明度为 0，已关闭白底遮罩", "warn");
+        }
+      }
+      syncToggleButtons();
+    }
+
+    function clearSubtitleBoxes(pushUndo = false) {
+      if (pushUndo && boxes.length) pushUndoState();
+      boxes = [];
+      selected = 0;
+      selectedSet = new Set();
+      syncBoxInputs();
+      render();
+    }
+
+    function initBoxes() {
+      if (boxes.length) pushUndoState();
+      const cellW = 100 / 3;
+      const cellH = 100 / 3;
+      const boxH = 8.2;
+      boxes = Array.from({ length: 3 }, (_, i) => {
+        const row = i;
+        return {
+          x: 1.4,
+          y: (row + 1) * cellH - boxH - 1.2,
+          w: 100 - 2.8,
+          h: boxH
+        };
+      });
+      selected = 0;
+      selectedSet = new Set([0]);
+      syncBoxInputs();
+      render();
+    }
+
+    function resetBoxesWithoutUndo() {
+      const cellH = 100 / 3;
+      const boxH = 8.2;
+      boxes = Array.from({ length: 3 }, (_, i) => {
+        const row = i;
+        return {
+          x: 1.4,
+          y: (row + 1) * cellH - boxH - 1.2,
+          w: 100 - 2.8,
+          h: boxH
+        };
+      });
+      selected = 0;
+      selectedSet = new Set([0]);
+      syncBoxInputs();
+      render();
+    }
+
+    function clampBox(box) {
+      box.w = Math.max(1, Math.min(100, box.w));
+      box.h = Math.max(1, Math.min(40, box.h));
+      box.x = Math.max(0, Math.min(100 - box.w, box.x));
+      box.y = Math.max(0, Math.min(100 - box.h, box.y));
+    }
+
+    function cleanText(text) {
+      return text.replace(/\r/g, "").replace(/[ \t]+/g, " ").trim();
+    }
+
+    function splitScriptToNine(text) {
+      const source = cleanText(text);
+      if (!source) return [];
+      const pieces = source.match(/[^。！？!?，,；;：:\n]+[。！？!?，,；;：:]?/g) || [source];
+      const totalChars = source.replace(/\s/g, "").length || 1;
+      const target = totalChars / 9;
+      const result = [];
+      let current = "";
+      for (const piece of pieces) {
+        const next = current + piece;
+        if (result.length < 8 && current && next.replace(/\s/g, "").length > target * 1.18) {
+          result.push(current.trim());
+          current = piece;
+        } else {
+          current = next;
+        }
+      }
+      if (current.trim()) result.push(current.trim());
+      while (result.length < 9) result.push("");
+      while (result.length > 9) {
+        const last = result.pop();
+        result[result.length - 1] += last;
+      }
+      return result;
+    }
+
+    function charWeight(line) {
+      const compact = line.replace(/\s/g, "");
+      const cn = (compact.match(/[\u4e00-\u9fff]/g) || []).length;
+      const other = Math.max(0, compact.length - cn);
+      return Math.max(2, cn + other * 0.6 + 2);
+    }
+
+    function durationsFor(lines) {
+      const weights = lines.map(charWeight);
+      const sum = weights.reduce((a, b) => a + b, 0) || 1;
+      let durations = weights.map(w => Math.max(0.8, Math.round((15 * w / sum) * 10) / 10));
+      let total = Math.round(durations.reduce((a, b) => a + b, 0) * 10) / 10;
+      let guard = 0;
+      while (Math.abs(total - 15) > 0.01 && guard < 300) {
+        const diff = total < 15 ? 0.1 : -0.1;
+        let idx = durations.indexOf(Math.max(...durations));
+        durations[idx] = Math.max(0.7, Math.round((durations[idx] + diff) * 10) / 10);
+        total = Math.round(durations.reduce((a, b) => a + b, 0) * 10) / 10;
+        guard += 1;
+      }
+      return durations;
+    }
+
+    function formatTime(t) {
+      const sec = Math.floor(t);
+      const tenth = Math.round((t - sec) * 10);
+      return `00:${String(sec).padStart(2, "0")}.${tenth}`;
+    }
+
+    function fillLinesFromScript() {
+      const lines = splitScriptToNine(scriptInput.value);
+      const durations = durationsFor(lines);
+      let t = 0;
+      linesInput.value = lines.map((line, i) => {
+        const start = t;
+        t = Math.round((t + durations[i]) * 10) / 10;
+        if (i === 8) t = 15;
+        return `${formatTime(start)}-${formatTime(t)} | ${line}`;
+      }).join("\n");
+      render();
+    }
+
+    function parseLines() {
+      const raw = linesInput.value.split(/\n+/).map(s => s.trim()).filter(Boolean);
+      const count = Math.max(1, boxes.length);
+      const rows = raw.slice(0, count).map(line => {
+        const parts = line.split("|");
+        if (parts.length >= 2) return { time: parts[0].trim(), text: parts.slice(1).join("|").trim() };
+        return { time: "", text: line.trim() };
+      });
+      while (rows.length < count) rows.push({ time: "", text: "" });
+      return rows;
+    }
+
+    function imageSizeForExport() {
+      const mode = exportModeInput.value;
+      if (mode === "1080x1920") return [1080, 1920];
+      if (mode === "2160x3840") return [2160, 3840];
+      if (baseImage) return [baseImage.naturalWidth || baseImage.width, baseImage.naturalHeight || baseImage.height];
+      return [outputW, outputH];
+    }
+
+    function drawImageCover(context, image, w, h) {
+      if (!image) {
+        context.fillStyle = "#f9fafb";
+        context.fillRect(0, 0, w, h);
+        context.strokeStyle = "#ccd6e3";
+        context.lineWidth = 2;
+        context.strokeRect(0, 0, w, h);
+        context.fillStyle = "#8a95a6";
+        context.font = `${Math.max(18, 28 * w / 1080)}px "Microsoft YaHei", Arial`;
+        context.textAlign = "center";
+        context.fillText("拖入九宫格图片后开始调整字幕框", w / 2, h / 2);
+        return;
+      }
+      const scale = Math.max(w / image.width, h / image.height);
+      const iw = image.width * scale;
+      const ih = image.height * scale;
+      context.drawImage(image, (w - iw) / 2, (h - ih) / 2, iw, ih);
+    }
+
+    function gridCellRect(index, w, h) {
+      const safeIndex = Math.max(0, Math.min(8, Number(index) || 0));
+      const col = safeIndex % 3;
+      const row = Math.floor(safeIndex / 3);
+      const cellW = w / 3;
+      const cellH = h / 3;
+      return {
+        x: Math.round(col * cellW),
+        y: Math.round(row * cellH),
+        w: Math.round((col + 1) * cellW) - Math.round(col * cellW),
+        h: Math.round((row + 1) * cellH) - Math.round(row * cellH)
+      };
+    }
+
+    function selectCellFromPreview(event, type) {
+      const img = type === "target" ? bigTargetPreviewImg : bigDonorPreviewImg;
+      if (!img || !img.src) return;
+      const rect = img.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      if (x < 0 || y < 0 || x > rect.width || y > rect.height) return;
+      const col = Math.max(0, Math.min(2, Math.floor(x / (rect.width / 3))));
+      const row = Math.max(0, Math.min(2, Math.floor(y / (rect.height / 3))));
+      const index = row * 3 + col;
+      if (type === "target") {
+        targetCellInput.value = String(index);
+        cellPatchHint.textContent = `已锁定“较完美成品1”的第 ${index + 1} 格作为目标格。`;
+      } else {
+        donorCellInput.value = String(index);
+        cellPatchHint.textContent = `已锁定“要替换素材2”的第 ${index + 1} 格作为素材格。`;
+      }
+      updateCellGlow(type);
+      flashPreviewBody(type);
+      const swapPair = rememberInternalSwapCell(type, index);
+      const label = type === "target" ? "较完美成品1" : "要替换素材2";
+      const role = type === "target" ? "目标格" : "素材格";
+      cellPatchHint.textContent = `已锁定“${label}”第 ${index + 1} 格作为${role}。`;
+      showActionToast(`已选中 ${label} 第 ${index + 1} 格`, "success");
+      if (baseImage && donorImage) previewCellPatch();
+      if (swapPair.length === 2) {
+        const actionLabel = type === "target" ? "左图内互换" : "右图内互换";
+        cellPatchHint.textContent = `已选中“${label}”第 ${swapPair[0] + 1} 格和第 ${swapPair[1] + 1} 格；点击“${actionLabel}”即可调换位置。`;
+        showActionToast(`${label} 已选中两格，可互换`, "success");
+      }
+    }
+
+    function rememberInternalSwapCell(type, index) {
+      const pair = internalSwapSelection[type] || [];
+      const safeIndex = Math.max(0, Math.min(8, Number(index) || 0));
+      if (pair.length && pair[pair.length - 1] === safeIndex) {
+        internalSwapSelection[type] = [safeIndex];
+      } else {
+        internalSwapSelection[type] = [...pair.filter(item => item !== safeIndex), safeIndex].slice(-2);
+      }
+      updateSwapGlows(type);
+      return internalSwapSelection[type];
+    }
+
+    function updateCellGlow(type = "both") {
+      if (type === "target" || type === "both") {
+        positionCellGlow(bigTargetPreviewImg, targetCellGlow, Number(targetCellInput.value));
+      }
+      if (type === "donor" || type === "both") {
+        positionCellGlow(bigDonorPreviewImg, donorCellGlow, Number(donorCellInput.value));
+      }
+      updateSwapGlows(type);
+    }
+
+    function updateSwapGlows(type = "both") {
+      if (type === "target" || type === "both") {
+        positionSwapGlows("target", bigTargetPreviewImg);
+      }
+      if (type === "donor" || type === "both") {
+        positionSwapGlows("donor", bigDonorPreviewImg);
+      }
+    }
+
+    function positionSwapGlows(type, img) {
+      const pair = internalSwapSelection[type] || [];
+      const glows = swapGlowEls[type] || [];
+      glows.forEach((glow, idx) => {
+        if (pair[idx] === undefined) {
+          glow.classList.remove("is-visible");
+          return;
+        }
+        positionCellGlow(img, glow, pair[idx]);
+      });
+    }
+
+    function positionCellGlow(img, glow, index) {
+      if (!img || !glow || !img.src) return;
+      const rect = img.getBoundingClientRect();
+      if (!rect.width || !rect.height) {
+        glow.classList.remove("is-visible");
+        return;
+      }
+      const safeIndex = Math.max(0, Math.min(8, Number(index) || 0));
+      const col = safeIndex % 3;
+      const row = Math.floor(safeIndex / 3);
+      const cellW = rect.width / 3;
+      const cellH = rect.height / 3;
+      glow.style.left = `${rect.left + col * cellW}px`;
+      glow.style.top = `${rect.top + row * cellH}px`;
+      glow.style.width = `${cellW}px`;
+      glow.style.height = `${cellH}px`;
+      glow.classList.add("is-visible");
+    }
+
+    function drawCellPatch(context, w, h, patch = cellPatch) {
+      if (!patch || !patch.image) return;
+      const sourceW = patch.image.naturalWidth || patch.image.width;
+      const sourceH = patch.image.naturalHeight || patch.image.height;
+      const src = gridCellRect(patch.sourceIndex, sourceW, sourceH);
+      const dst = gridCellRect(patch.targetIndex, w, h);
+      context.drawImage(
+        patch.image,
+        src.x, src.y, src.w, src.h,
+        dst.x, dst.y, dst.w, dst.h
+      );
+      if (patch.guides) {
+        context.save();
+        context.strokeStyle = "#ff3b30";
+        context.lineWidth = Math.max(3, w / 360);
+        context.strokeRect(dst.x + 2, dst.y + 2, dst.w - 4, dst.h - 4);
+        context.restore();
+      }
+    }
+
+    function makePatchedImageCanvas() {
+      if (!baseImage || !cellPatch || !cellPatch.image) return null;
+      const sourceW = baseImage.naturalWidth || baseImage.width;
+      const sourceH = baseImage.naturalHeight || baseImage.height;
+      const temp = document.createElement("canvas");
+      temp.width = sourceW;
+      temp.height = sourceH;
+      const tempCtx = temp.getContext("2d");
+      tempCtx.clearRect(0, 0, sourceW, sourceH);
+      tempCtx.drawImage(baseImage, 0, 0, sourceW, sourceH);
+      drawCellPatch(tempCtx, sourceW, sourceH, { ...cellPatch, guides: false });
+      return temp;
+    }
+
+    function makeSwappedImageCanvas(image, firstIndex, secondIndex) {
+      if (!image) return null;
+      const sourceW = image.naturalWidth || image.width;
+      const sourceH = image.naturalHeight || image.height;
+      if (!sourceW || !sourceH) return null;
+      const first = gridCellRect(firstIndex, sourceW, sourceH);
+      const second = gridCellRect(secondIndex, sourceW, sourceH);
+      const temp = document.createElement("canvas");
+      temp.width = sourceW;
+      temp.height = sourceH;
+      const tempCtx = temp.getContext("2d");
+      tempCtx.drawImage(image, 0, 0, sourceW, sourceH);
+      tempCtx.drawImage(image, second.x, second.y, second.w, second.h, first.x, first.y, first.w, first.h);
+      tempCtx.drawImage(image, first.x, first.y, first.w, first.h, second.x, second.y, second.w, second.h);
+      return temp;
+    }
+
+    function makeMirroredCellImageCanvas(image, index) {
+      if (!image) return null;
+      const sourceW = image.naturalWidth || image.width;
+      const sourceH = image.naturalHeight || image.height;
+      if (!sourceW || !sourceH) return null;
+      const cell = gridCellRect(index, sourceW, sourceH);
+      const temp = document.createElement("canvas");
+      temp.width = sourceW;
+      temp.height = sourceH;
+      const tempCtx = temp.getContext("2d");
+      tempCtx.drawImage(image, 0, 0, sourceW, sourceH);
+      tempCtx.save();
+      tempCtx.translate(cell.x + cell.w, cell.y);
+      tempCtx.scale(-1, 1);
+      tempCtx.drawImage(image, cell.x, cell.y, cell.w, cell.h, 0, 0, cell.w, cell.h);
+      tempCtx.restore();
+      return temp;
+    }
+
+    function boxToPixels(box, w, h) {
+      return { x: box.x / 100 * w, y: box.y / 100 * h, w: box.w / 100 * w, h: box.h / 100 * h };
+    }
+
+    function wrapText(context, text, maxWidth, maxLines) {
+      const chars = Array.from(text);
+      const lines = [];
+      let current = "";
+      for (const ch of chars) {
+        const test = current + ch;
+        if (context.measureText(test).width > maxWidth && current) {
+          lines.push(current);
+          current = ch;
+          if (lines.length === maxLines - 1) break;
+        } else {
+          current = test;
+        }
+      }
+      if (current && lines.length < maxLines) lines.push(current);
+      const used = lines.join("");
+      if (used.length < text.length && lines.length) {
+        lines[lines.length - 1] = lines[lines.length - 1].replace(/.$/, "...");
+      }
+      return lines;
+    }
+
+    function drawSubtitles(context, w, h, guides = true) {
+      const rows = parseLines();
+      const scale = w / 1080;
+      const baseFont = Number(fontSizeInput.value) * scale;
+      const opacity = Math.max(0, Math.min(100, Number(panelOpacityInput.value))) / 100;
+      for (let i = 0; i < boxes.length; i++) {
+        const b = boxToPixels(boxes[i], w, h);
+        if (drawPanelInput.checked && opacity > 0) {
+          context.fillStyle = `rgba(255,255,255,${opacity})`;
+          context.fillRect(b.x, b.y, b.w, b.h);
+        }
+        if (maskOnlyInput.checked) {
+          if (guides && showEditGuidesInput.checked) {
+            context.save();
+            context.strokeStyle = isSelected(i) ? "#ffcc00" : "rgba(34,102,204,0.86)";
+            context.lineWidth = isSelected(i) ? Math.max(4 * scale, 3) : Math.max(2.5 * scale, 2);
+            context.shadowColor = isSelected(i) ? "rgba(0,0,0,0.45)" : "rgba(255,255,255,0.85)";
+            context.shadowBlur = isSelected(i) ? Math.max(8 * scale, 5) : Math.max(4 * scale, 3);
+            context.strokeRect(b.x, b.y, b.w, b.h);
+            context.shadowBlur = 0;
+            context.fillStyle = isSelected(i) ? "#ffcc00" : "rgba(34,102,204,0.75)";
+            const hs = Math.max(15 * scale, 20);
+            context.fillRect(b.x + b.w - hs, b.y + b.h - hs, hs, hs);
+            context.restore();
+          }
+          continue;
+        }
+        const timeSize = Math.max(10 * scale, baseFont * 0.52);
+        const textSize = baseFont;
+        const padding = Math.max(8 * scale, b.w * 0.035);
+        let y = b.y + Math.max(6 * scale, b.h * 0.12);
+        context.textAlign = "center";
+        context.textBaseline = "top";
+        if (showTimeInput.checked && rows[i].time) {
+          context.font = `700 ${timeSize}px "Microsoft YaHei", "SimHei", Arial`;
+          context.fillStyle = "#1f4d78";
+          context.fillText(rows[i].time, b.x + b.w / 2, y);
+          y += timeSize * 1.35;
+        }
+        context.font = `800 ${textSize}px "Microsoft YaHei", "SimHei", Arial`;
+        const lines = wrapText(context, rows[i].text, b.w - padding * 2, 3);
+        const lineH = textSize * 1.18;
+        context.fillStyle = "#111827";
+        for (const line of lines) {
+          if (textStrokeInput.checked) {
+            context.lineWidth = Math.max(3 * scale, textSize * 0.12);
+            context.strokeStyle = "rgba(255,255,255,0.9)";
+            context.strokeText(line, b.x + b.w / 2, y);
+          }
+          context.fillText(line, b.x + b.w / 2, y);
+          y += lineH;
+        }
+        if (guides && showEditGuidesInput.checked) {
+          context.save();
+          context.strokeStyle = isSelected(i) ? "#ffcc00" : "rgba(34,102,204,0.86)";
+          context.lineWidth = isSelected(i) ? Math.max(4 * scale, 3) : Math.max(2.5 * scale, 2);
+          context.shadowColor = isSelected(i) ? "rgba(0,0,0,0.45)" : "rgba(255,255,255,0.85)";
+          context.shadowBlur = isSelected(i) ? Math.max(8 * scale, 5) : Math.max(4 * scale, 3);
+          context.strokeRect(b.x, b.y, b.w, b.h);
+          context.shadowBlur = 0;
+          context.fillStyle = isSelected(i) ? "#ffcc00" : "rgba(34,102,204,0.75)";
+          const hs = Math.max(15 * scale, 20);
+          context.fillRect(b.x + b.w - hs, b.y + b.h - hs, hs, hs);
+          context.restore();
+        }
+      }
+    }
+
+    function render(target = canvas, guides = true) {
+      const [w, h] = target === canvas ? [outputW, outputH] : imageSizeForExport();
+      target.width = w;
+      target.height = h;
+      const context = target.getContext("2d");
+      context.clearRect(0, 0, w, h);
+      drawImageCover(context, baseImage, w, h);
+      drawCellPatch(context, w, h, cellPatch ? { ...cellPatch, guides } : null);
+      drawSubtitles(context, w, h, guides);
+    }
+
+    function cutBandsFromBoxes(sourceW, sourceH) {
+      const rawBands = boxes
+        .map(box => boxToPixels(box, sourceW, sourceH))
+        .map(box => ({
+          start: Math.max(0, Math.floor(box.y)),
+          end: Math.min(sourceH, Math.ceil(box.y + box.h))
+        }))
+        .filter(band => band.end - band.start > 1)
+        .sort((a, b) => a.start - b.start);
+
+      const mergeGap = Math.max(4, sourceH * 0.012);
+      const bands = [];
+      for (const band of rawBands) {
+        const previous = bands[bands.length - 1];
+        if (previous && band.start <= previous.end + mergeGap) {
+          previous.end = Math.max(previous.end, band.end);
+        } else {
+          bands.push({ ...band });
+        }
+      }
+      return bands;
+    }
+
+    function remainingBands(sourceH, cutBands) {
+      const segments = [];
+      let cursor = 0;
+      for (const band of cutBands) {
+        if (band.start > cursor) {
+          segments.push({ start: cursor, end: band.start });
+        }
+        cursor = Math.max(cursor, band.end);
+      }
+      if (cursor < sourceH) segments.push({ start: cursor, end: sourceH });
+      return segments.filter(segment => segment.end - segment.start > 2);
+    }
+
+    function renderPurePictureGrid(target) {
+      if (!baseImage) return false;
+      const sourceW = baseImage.naturalWidth || baseImage.width;
+      const sourceH = baseImage.naturalHeight || baseImage.height;
+      const cutBands = cutBandsFromBoxes(sourceW, sourceH);
+      const keepBands = remainingBands(sourceH, cutBands);
+      if (!cutBands.length || !keepBands.length) return false;
+      target.width = Math.round(sourceW);
+      target.height = Math.round(keepBands.reduce((sum, band) => sum + band.end - band.start, 0));
+      const context = target.getContext("2d");
+      context.clearRect(0, 0, target.width, target.height);
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, target.width, target.height);
+
+      let dy = 0;
+      for (const band of keepBands) {
+        const sh = band.end - band.start;
+        context.drawImage(baseImage, 0, band.start, sourceW, sh, 0, dy, sourceW, sh);
+        dy += sh;
+      }
+      return true;
+    }
+
+    function syncBoxButtons() {
+      boxButtons.innerHTML = "";
+      for (let i = 0; i < boxes.length; i++) {
+        const btn = document.createElement("button");
+        btn.textContent = String(i + 1);
+        btn.className = isSelected(i) ? "active" : "";
+        btn.addEventListener("click", event => {
+          if (event.ctrlKey || event.shiftKey || multiSelectInput.checked) {
+            toggleBoxSelection(i);
+          } else {
+            selectOnly(i);
+          }
+        });
+        boxButtons.appendChild(btn);
+      }
+    }
+
+    function syncBoxInputs() {
+      const b = boxes[selected];
+      if (!b) {
+        boxXInput.value = "";
+        boxYInput.value = "";
+        boxWInput.value = "";
+        boxHInput.value = "";
+        syncBoxButtons();
+        return;
+      }
+      boxXInput.value = b.x.toFixed(1);
+      boxYInput.value = b.y.toFixed(1);
+      boxWInput.value = b.w.toFixed(1);
+      boxHInput.value = b.h.toFixed(1);
+      syncBoxButtons();
+    }
+
+    function updateSelectedFromInputs() {
+      if (!boxes.length || !boxes[selected]) return;
+      pushUndoState();
+      const b = boxes[selected];
+      b.x = Number(boxXInput.value) || 0;
+      b.y = Number(boxYInput.value) || 0;
+      b.w = Number(boxWInput.value) || 1;
+      b.h = Number(boxHInput.value) || 1;
+      clampBox(b);
+      syncBoxInputs();
+      render();
+    }
+
+    function activeIndices() {
+      if (editAllInput.checked) return boxes.map((_, index) => index);
+      if (editColumnInput.checked) {
+        const column = selected % 3;
+        return boxes.map((_, index) => index).filter(index => index % 3 === column);
+      }
+      if (editRowInput.checked) {
+        const rowStart = Math.floor(selected / 3) * 3;
+        return [rowStart, rowStart + 1, rowStart + 2].filter(index => index < boxes.length);
+      }
+      const multi = selectedIndices();
+      return multi.length ? multi : [selected];
+    }
+
+    function addSubtitleBox() {
+      pushUndoState();
+      const source = boxes[selected] || { x: 5, y: 85, w: 90, h: 6 };
+      const next = {
+        x: source.x + 1,
+        y: source.y + 1,
+        w: source.w,
+        h: source.h
+      };
+      clampBox(next);
+      boxes.splice(selected + 1, 0, next);
+      selected = Math.min(selected + 1, boxes.length - 1);
+      selectedSet = new Set([selected]);
+      syncBoxInputs();
+      render();
+    }
+
+    function deleteSelectedBox() {
+      if (boxes.length <= 1) return;
+      pushUndoState();
+      let toDelete = selectedIndices();
+      if (!toDelete.length) toDelete = [selected];
+      if (toDelete.length >= boxes.length) {
+        toDelete = toDelete.filter(index => index !== selected);
+      }
+      toDelete.sort((a, b) => b - a).forEach(index => boxes.splice(index, 1));
+      selected = Math.min(selected, boxes.length - 1);
+      selectedSet = new Set([selected]);
+      syncBoxInputs();
+      render();
+    }
+
+    function canvasPoint(event) {
+      const rect = canvas.getBoundingClientRect();
+      const x = (event.clientX - rect.left) * canvas.width / rect.width;
+      const y = (event.clientY - rect.top) * canvas.height / rect.height;
+      return { x, y };
+    }
+
+    function hitTest(point) {
+      for (let i = boxes.length - 1; i >= 0; i--) {
+        const b = boxToPixels(boxes[i], canvas.width, canvas.height);
+        const hs = Math.max(26, canvas.width / 1080 * 30);
+        const pad = Math.max(18, canvas.width / 1080 * 24);
+        const inBox = point.x >= b.x - pad && point.x <= b.x + b.w + pad && point.y >= b.y - pad && point.y <= b.y + b.h + pad;
+        const inHandle = point.x >= b.x + b.w - hs && point.x <= b.x + b.w + hs && point.y >= b.y + b.h - hs && point.y <= b.y + b.h + hs;
+        if (inHandle) return { index: i, mode: "resize" };
+        if (inBox) return { index: i, mode: "move" };
+      }
+      return null;
+    }
+
+    function setCanvasCursor(mode) {
+      canvas.classList.toggle("is-hit-move", mode === "move");
+      canvas.classList.toggle("is-hit-resize", mode === "resize");
+      canvas.classList.toggle("is-dragging", mode === "dragging");
+    }
+
+    function flashDropHint(text) {
+      if (!dropHint) return;
+      dropHint.textContent = text;
+      dropzone.classList.add("is-paste-ready");
+      clearTimeout(flashDropHint.timer);
+      flashDropHint.timer = setTimeout(() => {
+        dropHint.textContent = "PNG / JPG / WebP，点击这里也能选文件；复制图片后可直接 Ctrl+V 粘贴";
+        dropzone.classList.remove("is-paste-ready");
+      }, 2600);
+    }
+
+    function readImageFile(file, onLoad) {
+      if (!file || !file.type.startsWith("image/")) return;
+      const reader = new FileReader();
+      reader.onload = event => {
+        const img = new Image();
+        img.onload = () => onLoad(img);
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleImageFile(file) {
+      readImageFile(file, img => {
+          baseImage = img;
+          outputW = img.naturalWidth || img.width;
+          outputH = img.naturalHeight || img.height;
+          cellPatch = null;
+          dropzone.classList.add("has-image");
+          targetPreviewDropzone.classList.add("has-image");
+          targetPreviewImg.src = img.src;
+          bigTargetPreviewBody.classList.add("has-image");
+          bigTargetPreviewImg.src = img.src;
+          targetDropText.innerHTML = "较完美成品1已载入<br>右侧素材格会覆盖到这张图上";
+          targetPreviewDropzone.classList.add("active-paste");
+          donorDropzone.classList.remove("active-paste");
+          pasteTarget = "base";
+          flashDropHint("图片已放入。默认不生成字幕框，需要时请点“添加框”或“重置3x3”。");
+          showActionToast("较完美成品1已载入", "success");
+          clearSubtitleBoxes();
+      });
+    }
+
+    function handleDonorImageFile(file) {
+      readImageFile(file, img => {
+        donorImage = img;
+        donorDropzone.classList.add("has-image");
+        donorPreviewImg.src = img.src;
+        bigDonorPreviewBody.classList.add("has-image");
+        bigDonorPreviewImg.src = img.src;
+        donorDropText.innerHTML = "要替换素材2已载入<br>从这张图里选择要切的分镜";
+        donorDropzone.classList.add("active-paste");
+        targetPreviewDropzone.classList.remove("active-paste");
+        pasteTarget = "donor";
+        cellPatchHint.textContent = "已载入素材宫格图：选择素材格和目标格后，可预览覆盖、应用到当前图，或单独导出小分镜。";
+        showActionToast("要替换素材2已载入", "success");
+      });
+    }
+
+    function handlePastedImageFromItems(items, handler = handleImageFile) {
+      if (!items) return false;
+      for (const item of Array.from(items)) {
+        if (item.type && item.type.startsWith("image/")) {
+          const file = item.getAsFile ? item.getAsFile() : item;
+          if (file) {
+            handler(file);
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    async function pasteImageFromClipboard(handler = handleImageFile) {
+      dropzone.classList.add("is-paste-ready");
+      if (navigator.clipboard && navigator.clipboard.read) {
+        try {
+          const items = await navigator.clipboard.read();
+          for (const item of items) {
+            const type = item.types.find(value => value.startsWith("image/"));
+            if (!type) continue;
+            const blob = await item.getType(type);
+            handler(new File([blob], "clipboard-image.png", { type }));
+            return;
+          }
+          flashDropHint("剪贴板里没有图片，请先复制图片再点这里或按 Ctrl+V");
+        } catch (error) {
+          flashDropHint("浏览器拦截了按钮读取，请点页面后直接按 Ctrl+V 粘贴图片");
+        }
+      } else {
+        flashDropHint("当前浏览器不支持按钮读取剪贴板，请直接按 Ctrl+V 粘贴图片");
+      }
+    }
+
+    function ensureCellPatch() {
+      if (!baseImage) {
+        showActionToast("先放入较完美成品1", "warn");
+        cellPatchHint.textContent = "请先放入较完美成品1，再选择要被替换的分镜。";
+        flashDropHint("请先在最上方主上传区放入目标宫格图");
+        return false;
+      }
+      if (!donorImage) {
+        showActionToast("先放入要替换素材2", "warn");
+        cellPatchHint.textContent = "请先放入要替换素材2，再选择素材分镜。";
+        cellPatchHint.textContent = "请先在“宫格分镜替换”里上传素材宫格图。";
+        return false;
+      }
+      cellPatch = {
+        image: donorImage,
+        sourceIndex: Number(donorCellInput.value),
+        targetIndex: Number(targetCellInput.value)
+      };
+      return true;
+    }
+
+    function previewCellPatch() {
+      if (!ensureCellPatch()) return;
+      const sourceNo = Number(donorCellInput.value) + 1;
+      const targetNo = Number(targetCellInput.value) + 1;
+      cellPatchHint.textContent = `正在预览：素材第 ${sourceNo} 格 → 当前宫格第 ${targetNo} 格。满意后点“应用到当前图”。`;
+      render();
+    }
+
+    function applyCellPatch() {
+      if (!ensureCellPatch()) return;
+      const patchedCanvas = makePatchedImageCanvas();
+      if (!patchedCanvas) return;
+      pushImageUndoState();
+      const lockedDataUrl = patchedCanvas.toDataURL("image/png");
+      baseImage = patchedCanvas;
+      outputW = patchedCanvas.width;
+      outputH = patchedCanvas.height;
+      cellPatch = null;
+      dropzone.classList.add("has-image");
+      targetPreviewDropzone.classList.add("has-image");
+      targetPreviewImg.src = lockedDataUrl;
+      bigTargetPreviewBody.classList.add("has-image");
+      bigTargetPreviewImg.src = lockedDataUrl;
+      targetDropText.innerHTML = "较完美成品1已锁定<br>可以继续替换下一个分镜";
+      cellPatchHint.textContent = "已锁定当前替换结果：它已经变成新的较完美成品1。现在可以继续点击下一组分镜再替换。";
+      render();
+      updateCellGlow("target");
+      showActionToast("已应用并锁定当前替换，可继续下一格", "success");
+    }
+
+    function applyCellMirror(type) {
+      const label = type === "target" ? "较完美成品1" : "要替换素材2";
+      const image = type === "target" ? baseImage : donorImage;
+      const selectedIndex = Number(type === "target" ? targetCellInput.value : donorCellInput.value);
+      if (!image) {
+        showActionToast(`请先放入${label}`, "warn");
+        cellPatchHint.textContent = `请先放入${label}，再点击要镜像的分镜。`;
+        return;
+      }
+      const mirroredCanvas = makeMirroredCellImageCanvas(image, selectedIndex);
+      if (!mirroredCanvas) return;
+      pushImageUndoState(type);
+      const dataUrl = mirroredCanvas.toDataURL("image/png");
+      if (type === "target") {
+        baseImage = mirroredCanvas;
+        outputW = mirroredCanvas.width;
+        outputH = mirroredCanvas.height;
+        cellPatch = null;
+        dropzone.classList.add("has-image");
+        targetPreviewDropzone.classList.add("has-image");
+        targetPreviewImg.src = dataUrl;
+        bigTargetPreviewBody.classList.add("has-image");
+        bigTargetPreviewImg.src = dataUrl;
+        targetDropText.innerHTML = "较完美成品1已镜像<br>可以继续处理下一格";
+        render();
+      } else {
+        donorImage = mirroredCanvas;
+        cellPatch = null;
+        donorDropzone.classList.add("has-image");
+        donorPreviewImg.src = dataUrl;
+        bigDonorPreviewBody.classList.add("has-image");
+        bigDonorPreviewImg.src = dataUrl;
+        donorDropText.innerHTML = "要替换素材2已镜像<br>可以继续处理下一格";
+        render();
+      }
+      internalSwapSelection[type] = [];
+      updateCellGlow(type);
+      const cellNo = selectedIndex + 1;
+      cellPatchHint.textContent = `已把“${label}”第 ${cellNo} 格左右镜像，并锁定到当前图。Ctrl+Z 可撤回，Ctrl+Y 可返回。`;
+      showActionToast(`${label} 第 ${cellNo} 格已镜像`, "success");
+    }
+
+    function applyInternalSwap(type) {
+      const pair = internalSwapSelection[type] || [];
+      const label = type === "target" ? "较完美成品1" : "要替换素材2";
+      const image = type === "target" ? baseImage : donorImage;
+      if (!image) {
+        showActionToast(`请先放入${label}`, "warn");
+        cellPatchHint.textContent = `请先放入${label}，再选择两个分镜互换。`;
+        return;
+      }
+      if (pair.length < 2) {
+        showActionToast(`${label}请先连续点两个分镜`, "warn");
+        cellPatchHint.textContent = `请在“${label}”里连续点击两个分镜，再点“${type === "target" ? "左图内互换" : "右图内互换"}”。`;
+        return;
+      }
+      if (pair[0] === pair[1]) {
+        showActionToast("两个分镜不能是同一格", "warn");
+        return;
+      }
+      const swappedCanvas = makeSwappedImageCanvas(image, pair[0], pair[1]);
+      if (!swappedCanvas) return;
+      pushImageUndoState(type);
+      const dataUrl = swappedCanvas.toDataURL("image/png");
+      if (type === "target") {
+        baseImage = swappedCanvas;
+        outputW = swappedCanvas.width;
+        outputH = swappedCanvas.height;
+        cellPatch = null;
+        dropzone.classList.add("has-image");
+        targetPreviewDropzone.classList.add("has-image");
+        targetPreviewImg.src = dataUrl;
+        bigTargetPreviewBody.classList.add("has-image");
+        bigTargetPreviewImg.src = dataUrl;
+        targetDropText.innerHTML = "较完美成品1已调换<br>可以继续调换下一组分镜";
+        render();
+      } else {
+        donorImage = swappedCanvas;
+        cellPatch = null;
+        donorDropzone.classList.add("has-image");
+        donorPreviewImg.src = dataUrl;
+        bigDonorPreviewBody.classList.add("has-image");
+        bigDonorPreviewImg.src = dataUrl;
+        donorDropText.innerHTML = "要替换素材2已调换<br>可以继续调换下一组分镜";
+        render();
+      }
+      const firstNo = pair[0] + 1;
+      const secondNo = pair[1] + 1;
+      internalSwapSelection[type] = [];
+      updateCellGlow(type);
+      cellPatchHint.textContent = `已把“${label}”第 ${firstNo} 格和第 ${secondNo} 格互换，并锁定到当前图。Ctrl+Z 可撤回。`;
+      showActionToast(`${label} 第 ${firstNo} 格 ↔ 第 ${secondNo} 格已互换`, "success");
+    }
+
+    function exportDonorCell() {
+      if (!donorImage) {
+        cellPatchHint.textContent = "请先上传素材宫格图，再导出小分镜。";
+        return;
+      }
+      const sourceW = donorImage.naturalWidth || donorImage.width;
+      const sourceH = donorImage.naturalHeight || donorImage.height;
+      const src = gridCellRect(Number(donorCellInput.value), sourceW, sourceH);
+      const temp = document.createElement("canvas");
+      temp.width = src.w;
+      temp.height = src.h;
+      const tempCtx = temp.getContext("2d");
+      tempCtx.drawImage(donorImage, src.x, src.y, src.w, src.h, 0, 0, src.w, src.h);
+      const a = document.createElement("a");
+      a.download = `小分镜_${Number(donorCellInput.value) + 1}.png`;
+      a.href = temp.toDataURL("image/png");
+      a.click();
+    }
+
+    imageInput.addEventListener("change", () => handleImageFile(imageInput.files[0]));
+    targetImageInput.addEventListener("change", () => handleImageFile(targetImageInput.files[0]));
+    donorImageInput.addEventListener("change", () => handleDonorImageFile(donorImageInput.files[0]));
+    pasteImageBtn.addEventListener("click", () => pasteImageFromClipboard(pasteTarget === "donor" ? handleDonorImageFile : handleImageFile));
+    document.addEventListener("paste", event => {
+      const pasted = handlePastedImageFromItems(event.clipboardData?.items, pasteTarget === "donor" ? handleDonorImageFile : handleImageFile);
+      if (pasted) {
+        event.preventDefault();
+        flashDropHint(pasteTarget === "donor" ? "已粘贴素材宫格图，可以选择素材格" : "已从剪贴板粘贴图片，可以开始遮字");
+        showActionToast(pasteTarget === "donor" ? "已粘贴到要替换素材2" : "已粘贴到较完美成品1", "success");
+      }
+    });
+    dropzone.addEventListener("click", () => {
+      pasteTarget = "base";
+      targetPreviewDropzone.classList.add("active-paste");
+      donorDropzone.classList.remove("active-paste");
+      imageInput.click();
+    });
+    dropzone.addEventListener("dragenter", event => {
+      event.preventDefault();
+      dropzone.classList.add("is-dragover");
+    });
+    dropzone.addEventListener("dragover", event => {
+      event.preventDefault();
+      dropzone.classList.add("is-dragover");
+    });
+    dropzone.addEventListener("dragleave", event => {
+      if (!dropzone.contains(event.relatedTarget)) dropzone.classList.remove("is-dragover");
+    });
+    dropzone.addEventListener("drop", event => {
+      event.preventDefault();
+      dropzone.classList.remove("is-dragover");
+      pasteTarget = "base";
+      handleImageFile(event.dataTransfer.files[0]);
+    });
+    targetPreviewDropzone.addEventListener("click", () => {
+      pasteTarget = "base";
+      targetPreviewDropzone.classList.add("active-paste");
+      donorDropzone.classList.remove("active-paste");
+      cellPatchHint.textContent = "已选中左侧“较完美成品1”。现在按 Ctrl+V 会粘贴到左边；双击左框才会打开文件选择。";
+      showActionToast("当前粘贴目标：较完美成品1", "success");
+    });
+    targetPreviewDropzone.addEventListener("dblclick", () => {
+      targetImageInput.click();
+    });
+    targetPreviewDropzone.addEventListener("dragenter", event => {
+      event.preventDefault();
+      targetPreviewDropzone.classList.add("is-dragover");
+    });
+    targetPreviewDropzone.addEventListener("dragover", event => {
+      event.preventDefault();
+      targetPreviewDropzone.classList.add("is-dragover");
+    });
+    targetPreviewDropzone.addEventListener("dragleave", event => {
+      if (!targetPreviewDropzone.contains(event.relatedTarget)) targetPreviewDropzone.classList.remove("is-dragover");
+    });
+    targetPreviewDropzone.addEventListener("drop", event => {
+      event.preventDefault();
+      targetPreviewDropzone.classList.remove("is-dragover");
+      pasteTarget = "base";
+      handleImageFile(event.dataTransfer.files[0]);
+    });
+    donorDropzone.addEventListener("click", () => {
+      pasteTarget = "donor";
+      donorDropzone.classList.add("active-paste");
+      targetPreviewDropzone.classList.remove("active-paste");
+      cellPatchHint.textContent = "已选中右侧“要替换素材2”。现在按 Ctrl+V 会粘贴到右边；双击右框才会打开文件选择。";
+      showActionToast("当前粘贴目标：要替换素材2", "success");
+    });
+    donorDropzone.addEventListener("dblclick", () => {
+      donorImageInput.click();
+    });
+    donorDropzone.addEventListener("dragenter", event => {
+      event.preventDefault();
+      donorDropzone.classList.add("is-dragover");
+    });
+    donorDropzone.addEventListener("dragover", event => {
+      event.preventDefault();
+      donorDropzone.classList.add("is-dragover");
+    });
+    donorDropzone.addEventListener("dragleave", event => {
+      if (!donorDropzone.contains(event.relatedTarget)) donorDropzone.classList.remove("is-dragover");
+    });
+    donorDropzone.addEventListener("drop", event => {
+      event.preventDefault();
+      donorDropzone.classList.remove("is-dragover");
+      pasteTarget = "donor";
+      handleDonorImageFile(event.dataTransfer.files[0]);
+    });
+    donorCellInput.addEventListener("change", () => { updateCellGlow("donor"); if (cellPatch) previewCellPatch(); });
+    targetCellInput.addEventListener("change", () => { updateCellGlow("target"); if (cellPatch) previewCellPatch(); });
+    bigTargetPreviewBody.addEventListener("click", event => selectCellFromPreview(event, "target"));
+    bigDonorPreviewBody.addEventListener("click", event => selectCellFromPreview(event, "donor"));
+    bigTargetPreviewImg.addEventListener("load", () => updateCellGlow("target"));
+    bigDonorPreviewImg.addEventListener("load", () => updateCellGlow("donor"));
+    window.addEventListener("resize", () => updateCellGlow());
+    window.addEventListener("scroll", () => updateCellGlow(), true);
+
+    canvas.addEventListener("mousemove", event => {
+      if (dragState) return;
+      const hit = hitTest(canvasPoint(event));
+      setCanvasCursor(hit?.mode || null);
+    });
+    canvas.addEventListener("mouseleave", () => {
+      if (!dragState) setCanvasCursor(null);
+    });
+    canvas.addEventListener("mousedown", event => {
+      const pt = canvasPoint(event);
+      const hit = hitTest(pt);
+      if (!hit) return;
+      if (event.ctrlKey || event.shiftKey || multiSelectInput.checked) {
+        toggleBoxSelection(hit.index);
+        return;
+      }
+      if (!isSelected(hit.index)) {
+        selected = hit.index;
+        selectedSet = new Set([hit.index]);
+      } else {
+        selected = hit.index;
+      }
+      syncBoxInputs();
+      render();
+      const indices = activeIndices();
+      dragState = {
+        mode: hit.mode,
+        start: pt,
+        indices,
+        beforeBoxes: cloneBoxes(),
+        beforeSelection: selectedSnapshot(),
+        beforeSignature: stateSignature(),
+        originals: indices.map(index => ({ index, box: { ...boxes[index] } }))
+      };
+      setCanvasCursor(hit.mode === "resize" ? "resize" : "dragging");
+    });
+    window.addEventListener("mousemove", event => {
+      if (!dragState) return;
+      setCanvasCursor(dragState.mode === "resize" ? "resize" : "dragging");
+      const pt = canvasPoint(event);
+      const dx = (pt.x - dragState.start.x) / canvas.width * 100;
+      const dy = (pt.y - dragState.start.y) / canvas.height * 100;
+      dragState.originals.forEach(item => {
+        const b = boxes[item.index];
+        if (dragState.mode === "move") {
+          b.x = item.box.x + dx;
+          b.y = item.box.y + dy;
+        } else {
+          b.w = item.box.w + dx;
+          b.h = item.box.h + dy;
+        }
+        clampBox(b);
+      });
+      syncBoxInputs();
+      render();
+    });
+    window.addEventListener("mouseup", () => {
+      if (!dragState) return;
+      if (stateSignature() !== dragState.beforeSignature) {
+        undoStack.push({
+          boxes: cloneBoxes(dragState.beforeBoxes),
+          selection: dragState.beforeSelection
+        });
+        if (undoStack.length > 80) undoStack.shift();
+      }
+      dragState = null;
+      setCanvasCursor(null);
+    });
+
+    document.getElementById("splitBtn").addEventListener("click", fillLinesFromScript);
+    document.getElementById("clearBtn").addEventListener("click", () => { linesInput.value = ""; render(); });
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      const exportCanvas = document.createElement("canvas");
+      render(exportCanvas, false);
+      const a = document.createElement("a");
+      a.download = "九宫格字幕自由调整版.png";
+      a.href = exportCanvas.toDataURL("image/png");
+      a.click();
+      render();
+    });
+    document.getElementById("cropGridBtn").addEventListener("click", () => {
+      const exportCanvas = document.createElement("canvas");
+      if (!renderPurePictureGrid(exportCanvas)) {
+        flashDropHint("请先放入图片，并用白框盖住要剪掉的标题/文字栏");
+        return;
+      }
+      const a = document.createElement("a");
+      a.download = "九宫格纯画面拼接版.png";
+      a.href = exportCanvas.toDataURL("image/png");
+      a.click();
+    });
+    togglePanelBtn.addEventListener("click", () => {
+      document.body.classList.toggle("sidebar-collapsed");
+      togglePanelBtn.textContent = document.body.classList.contains("sidebar-collapsed") ? "显示左侧栏" : "隐藏左侧栏";
+    });
+    restorePanelBtn.addEventListener("click", () => {
+      document.body.classList.remove("sidebar-collapsed");
+      togglePanelBtn.textContent = "隐藏左侧栏";
+    });
+    document.getElementById("applyAllBtn").addEventListener("click", () => {
+      if (!boxes.length || !boxes[selected]) return;
+      pushUndoState();
+      const current = boxes[selected];
+      boxes.forEach((b, i) => {
+        if (i !== selected) {
+          b.w = current.w;
+          b.h = current.h;
+        }
+      });
+      render();
+    });
+    document.getElementById("resetBtn").addEventListener("click", initBoxes);
+    document.getElementById("addBoxBtn").addEventListener("click", addSubtitleBox);
+    document.getElementById("deleteBoxBtn").addEventListener("click", deleteSelectedBox);
+    document.getElementById("previewPatchBtn").addEventListener("click", previewCellPatch);
+    document.getElementById("applyPatchBtn").addEventListener("click", applyCellPatch);
+    mirrorTargetCellBtn.addEventListener("click", () => applyCellMirror("target"));
+    mirrorDonorCellBtn.addEventListener("click", () => applyCellMirror("donor"));
+    swapTargetCellsBtn.addEventListener("click", () => applyInternalSwap("target"));
+    swapDonorCellsBtn.addEventListener("click", () => applyInternalSwap("donor"));
+    undoLastChangeBtn.addEventListener("click", undoLastChange);
+    redoLastChangeBtn.addEventListener("click", redoLastChange);
+    document.getElementById("exportCellBtn").addEventListener("click", exportDonorCell);
+    document.getElementById("clearPatchBtn").addEventListener("click", () => {
+      cellPatch = null;
+      internalSwapSelection.target = [];
+      internalSwapSelection.donor = [];
+      cellPatchHint.textContent = "已清除预览。当前主宫格图不会被改变。";
+      render();
+      updateSwapGlows();
+      showActionToast("已清除预览", "warn");
+    });
+    document.addEventListener("keydown", event => {
+      const target = event.target;
+      const isTyping = target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
+      const isUndo = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z" && !event.shiftKey;
+      const isRedo = (event.ctrlKey || event.metaKey) && (event.key.toLowerCase() === "y" || (event.key.toLowerCase() === "z" && event.shiftKey));
+      if (isRedo) {
+        event.preventDefault();
+        redoLastChange();
+        return;
+      }
+      if (isUndo) {
+        event.preventDefault();
+        undoLastChange();
+        return;
+      }
+      if (!isTyping && event.key === "Enter") {
+        event.preventDefault();
+        applyCellPatch();
+        return;
+      }
+      if (!isTyping && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        const targetReady = internalSwapSelection.target.length === 2;
+        const donorReady = internalSwapSelection.donor.length === 2;
+        if (targetReady && !donorReady) applyInternalSwap("target");
+        else if (donorReady && !targetReady) applyInternalSwap("donor");
+        else if (targetReady && donorReady) showActionToast("左右两边都选了两格，请点对应互换按钮", "warn");
+        else showActionToast("先在同一张图里连续点两个分镜，再按 S", "warn");
+        return;
+      }
+      if (!isTyping && (event.key === "Delete" || event.key === "Backspace")) {
+        event.preventDefault();
+        deleteSelectedBox();
+      }
+    });
+    editRowInput.addEventListener("change", () => {
+      if (editRowInput.checked) {
+        editColumnInput.checked = false;
+        editAllInput.checked = false;
+      }
+      syncToggleButtons();
+    });
+    editColumnInput.addEventListener("change", () => {
+      if (editColumnInput.checked) {
+        editRowInput.checked = false;
+        editAllInput.checked = false;
+      }
+      syncToggleButtons();
+    });
+    editAllInput.addEventListener("change", () => {
+      if (editAllInput.checked) {
+        editRowInput.checked = false;
+        editColumnInput.checked = false;
+      }
+      syncToggleButtons();
+    });
+    bindToggleButton(multiSelectInput, toggleButtons.multiSelect);
+    bindToggleButton(editRowInput, toggleButtons.editRow, () => {
+      if (editRowInput.checked) {
+        editColumnInput.checked = false;
+        editAllInput.checked = false;
+      }
+    });
+    bindToggleButton(editColumnInput, toggleButtons.editColumn, () => {
+      if (editColumnInput.checked) {
+        editRowInput.checked = false;
+        editAllInput.checked = false;
+      }
+    });
+    bindToggleButton(editAllInput, toggleButtons.editAll, () => {
+      if (editAllInput.checked) {
+        editRowInput.checked = false;
+        editColumnInput.checked = false;
+      }
+    });
+    bindToggleButton(showTimeInput, toggleButtons.showTime);
+    bindToggleButton(drawPanelInput, toggleButtons.drawPanel, () => normalizePanelOpacityControl("toggle"));
+    bindToggleButton(maskOnlyInput, toggleButtons.maskOnly);
+    bindToggleButton(textStrokeInput, toggleButtons.textStroke);
+    bindToggleButton(showEditGuidesInput, toggleButtons.showEditGuides);
+    panelOpacityInput.addEventListener("input", () => normalizePanelOpacityControl("input"));
+    panelOpacityInput.addEventListener("change", () => normalizePanelOpacityControl("input"));
+    [boxXInput, boxYInput, boxWInput, boxHInput].forEach(input => input.addEventListener("change", updateSelectedFromInputs));
+    [linesInput, fontSizeInput, panelOpacityInput, exportModeInput, showTimeInput, drawPanelInput, maskOnlyInput, textStrokeInput, showEditGuidesInput].forEach(el => {
+      el.addEventListener("input", () => render());
+      el.addEventListener("change", () => {
+        syncToggleButtons();
+        render();
+      });
+    });
+
+    syncToggleButtons();
+    clearSubtitleBoxes();
+
+    /* —— v1.1: settings persistence + help —— */
+    const LS_KEY = "vedio-design-subtitle-tool-v1";
+    function savePrefs() {
+      try {
+        const data = {
+          script: scriptInput.value,
+          fontSize: fontSizeInput.value,
+          panelOpacity: panelOpacityInput.value,
+          exportMode: exportModeInput.value,
+          showTime: !!showTimeInput.checked,
+          drawPanel: !!drawPanelInput.checked,
+          maskOnly: !!maskOnlyInput.checked,
+          textStroke: !!textStrokeInput.checked,
+          showEditGuides: !!showEditGuidesInput.checked,
+        };
+        localStorage.setItem(LS_KEY, JSON.stringify(data));
+      } catch (_) { /* ignore */ }
+    }
+    function loadPrefs() {
+      try {
+        const raw = localStorage.getItem(LS_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (typeof data.script === "string") scriptInput.value = data.script;
+        if (data.fontSize != null) fontSizeInput.value = data.fontSize;
+        if (data.panelOpacity != null) panelOpacityInput.value = data.panelOpacity;
+        if (data.exportMode != null) exportModeInput.value = data.exportMode;
+        if (typeof data.showTime === "boolean") showTimeInput.checked = data.showTime;
+        if (typeof data.drawPanel === "boolean") drawPanelInput.checked = data.drawPanel;
+        if (typeof data.maskOnly === "boolean") maskOnlyInput.checked = data.maskOnly;
+        if (typeof data.textStroke === "boolean") textStrokeInput.checked = data.textStroke;
+        if (typeof data.showEditGuides === "boolean") showEditGuidesInput.checked = data.showEditGuides;
+        syncToggleButtons();
+        render();
+      } catch (_) { /* ignore */ }
+    }
+    [scriptInput, fontSizeInput, panelOpacityInput, exportModeInput, showTimeInput, drawPanelInput, maskOnlyInput, textStrokeInput, showEditGuidesInput].forEach(el => {
+      el.addEventListener("change", savePrefs);
+      el.addEventListener("input", () => {
+        if (el === scriptInput || el === fontSizeInput || el === panelOpacityInput) {
+          window.clearTimeout(el._saveT);
+          el._saveT = window.setTimeout(savePrefs, 400);
+        }
+      });
+    });
+    loadPrefs();
+
+    const helpFab = document.getElementById("helpFab");
+    const helpModal = document.getElementById("helpModal");
+    const helpClose = document.getElementById("helpClose");
+    const openHelp = () => helpModal.classList.add("open");
+    const closeHelp = () => helpModal.classList.remove("open");
+    if (helpFab) helpFab.addEventListener("click", openHelp);
+    if (helpClose) helpClose.addEventListener("click", closeHelp);
+    if (helpModal) {
+      helpModal.addEventListener("click", e => {
+        if (e.target === helpModal) closeHelp();
+      });
+    }
+    document.addEventListener("keydown", e => {
+      const t = e.target;
+      const typing = t && ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName);
+      if (!typing && (e.key === "?" || (e.shiftKey && e.key === "/"))) {
+        e.preventDefault();
+        if (helpModal.classList.contains("open")) closeHelp();
+        else openHelp();
+      }
+      if (e.key === "Escape" && helpModal.classList.contains("open")) closeHelp();
+    });
+  </script>
+  <button id="helpFab" class="helpFab print-hide" type="button" title="快捷键帮助 (?)" aria-label="打开帮助">?</button>
+  <div id="helpModal" class="helpModal" role="dialog" aria-modal="true" aria-label="快捷键帮助">
+    <div class="helpCard">
+      <h3>快捷键与用法</h3>
+      <ul>
+        <li><kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴九宫格图</li>
+        <li><kbd>Ctrl</kbd>/<kbd>Shift</kbd>+点击 多选字幕框</li>
+        <li><kbd>Delete</kbd> 删除选中框 · <kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤回 · <kbd>Ctrl</kbd>+<kbd>Y</kbd> 重做</li>
+        <li>点左/右分镜图选格，<kbd>Enter</kbd> 应用到当前宫格</li>
+        <li>「导出纯画面」会按白框遮罩裁掉标题/信息栏</li>
+        <li>脚本与字号等设置会自动记住（本机 localStorage）</li>
+        <li>按 <kbd>?</kbd> 再次打开本帮助</li>
+      </ul>
+      <div class="helpActions">
+        <button id="helpClose" class="secondary" type="button">知道了</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
