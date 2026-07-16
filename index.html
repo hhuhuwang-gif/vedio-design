@@ -1297,7 +1297,7 @@
       transform: scale(1.08);
       filter: none;
     }
-    /* 成品文件箱 */
+    /* 记忆箱 */
     .productBox {
       margin-top: 2px;
     }
@@ -1325,7 +1325,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 280px;
+      max-height: 320px;
       overflow: auto;
       margin: 8px 0;
       padding: 4px;
@@ -1343,7 +1343,7 @@
     }
     .productItem {
       display: grid;
-      grid-template-columns: 52px 1fr auto;
+      grid-template-columns: 56px 1fr auto;
       gap: 8px;
       align-items: center;
       padding: 8px;
@@ -1352,12 +1352,13 @@
       background: var(--surface-2);
     }
     .productItem img {
-      width: 52px;
-      height: 52px;
+      width: 56px;
+      height: 56px;
       border-radius: 12px;
       object-fit: cover;
       background: #e9eef5;
       display: block;
+      cursor: zoom-in;
     }
     .productMeta {
       min-width: 0;
@@ -1404,8 +1405,98 @@
     }
     .productThumbWrap {
       position: relative;
-      width: 52px;
-      height: 52px;
+      width: 56px;
+      height: 56px;
+    }
+    /* 放大预览 lightbox */
+    .zoomLightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 11000;
+      background: rgba(10, 10, 12, 0.88);
+      backdrop-filter: blur(8px);
+      flex-direction: column;
+    }
+    .zoomLightbox.open { display: flex; }
+    .zoomBar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 14px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 650;
+    }
+    .zoomBar #zoomTitle {
+      flex: 1 1 100%;
+      text-align: center;
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+    .zoomBar button {
+      min-height: 36px;
+      padding: 6px 14px;
+      border-radius: 980px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .zoomBar .secondary {
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+    }
+    .zoomStage {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+    .zoomStage.is-panning { cursor: grabbing; }
+    .zoomStage img {
+      max-width: none;
+      max-height: none;
+      transform-origin: center center;
+      will-change: transform;
+      border-radius: 8px;
+      box-shadow: 0 12px 48px rgba(0,0,0,0.45);
+      pointer-events: none;
+    }
+    .zoomHint {
+      text-align: center;
+      color: rgba(255,255,255,0.65);
+      font-size: 12px;
+      padding: 0 12px 14px;
+      font-weight: 600;
+    }
+    .poolPickCell { position: relative; }
+    .zoomChip {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      z-index: 4;
+      min-width: 22px;
+      height: 22px;
+      border: 0;
+      border-radius: 999px;
+      padding: 0 6px;
+      background: rgba(28,28,30,0.78);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 22px;
+      cursor: zoom-in;
+      min-height: 0;
+    }
+    .filmSlot .zoomChip {
+      right: 6px;
+      bottom: 6px;
+      top: auto;
     }
     .nameModal {
       display: none;
@@ -1775,28 +1866,32 @@
             <button id="filmClearBtn" class="warn" type="button">清空成片</button>
           </div>
           <div class="stackButtons" style="margin-top:8px;">
-            <button id="filmComposeBtn" class="success" type="button">合成并导出</button>
-            <button id="filmSaveBoxBtn" class="orange" type="button">存入成品箱</button>
+            <button id="filmCopyBtn" class="success" type="button">复制成片</button>
+            <button id="filmSaveBoxBtn" class="orange" type="button">存入记忆箱</button>
           </div>
           <div class="stackButtons" style="margin-top:8px;">
+            <button id="filmComposeBtn" class="secondary" type="button">下载 PNG</button>
             <button id="filmApplyCanvasBtn" class="primary" type="button">合成到画布</button>
+          </div>
+          <div class="stackButtons" style="margin-top:8px;">
+            <button id="filmZoomBtn" class="secondary" type="button">放大预览成片</button>
           </div>
         </div>
 
-        <!-- 成品文件箱 -->
+        <!-- 记忆箱：回看已复制/保存的图 -->
         <div class="quickBlock collageOnly productBox" id="productBoxPanel">
           <div class="productBoxHead">
-            <div class="quickTitle">③ 成品文件箱</div>
+            <div class="quickTitle">③ 记忆箱 · 回看复制过的图</div>
             <span class="productCount" id="productCount">0</span>
           </div>
-          <p class="mini">合成后一键存入 · 可改名 · 下载 · 勾选打包 ZIP（本机 IndexedDB，不上传）</p>
+          <p class="mini">复制/存入后可在此回看 · 点图放大查瑕疵 · 一键再复制（本机保存）</p>
           <div class="stackButtons">
-            <button id="boxPackBtn" class="success" type="button">打包选中 ZIP</button>
-            <button id="boxPackAllBtn" class="primary" type="button">全部打包</button>
+            <button id="boxCopySelectedBtn" class="success" type="button">复制选中</button>
+            <button id="boxSelectAllBtn" class="secondary" type="button">全选</button>
           </div>
           <div class="stackButtons" style="margin-top:8px;">
-            <button id="boxSelectAllBtn" class="secondary" type="button">全选</button>
-            <button id="boxClearBtn" class="warn" type="button">清空成品箱</button>
+            <button id="boxClearBtn" class="warn" type="button">清空记忆箱</button>
+            <button id="boxPackBtn" class="secondary" type="button">打包 ZIP</button>
           </div>
           <div id="productList" class="productList" aria-live="polite"></div>
         </div>
@@ -1963,10 +2058,12 @@
         <div class="collageOnly" id="filmBoardWrap">
           <div id="filmBoard" class="filmBoard" aria-label="成片九宫格"></div>
           <div class="filmActions">
-            <button id="filmComposeBtn2" class="success" type="button">合成并导出</button>
-            <button id="filmSaveBoxBtn2" class="orange" type="button">存入成品箱</button>
-            <button id="filmApplyCanvasBtn2" class="primary" type="button">合成到画布</button>
-            <button id="filmClearBtn2" class="secondary" type="button">清空成片</button>
+            <button id="filmCopyBtn2" class="success" type="button">复制成片</button>
+            <button id="filmSaveBoxBtn2" class="orange" type="button">存入记忆箱</button>
+            <button id="filmZoomBtn2" class="secondary" type="button">放大预览</button>
+            <button id="filmComposeBtn2" class="secondary" type="button">下载 PNG</button>
+            <button id="filmApplyCanvasBtn2" class="primary" type="button">到画布</button>
+            <button id="filmClearBtn2" class="secondary" type="button">清空</button>
           </div>
           <div class="filmStatus" id="filmStatus">成片 0/9 · 点左侧素材格开始填充</div>
         </div>
@@ -2016,16 +2113,32 @@
   <div id="actionToast" class="actionToast" role="status" aria-live="polite"></div>
 
   <!-- 命名弹层 -->
-  <div id="nameModal" class="nameModal" role="dialog" aria-modal="true" aria-label="命名成品">
+  <div id="nameModal" class="nameModal" role="dialog" aria-modal="true" aria-label="命名记忆图">
     <div class="nameCard">
-      <h3 id="nameModalTitle">存入成品箱</h3>
-      <p id="nameModalDesc">给这张成品起个名字，方便以后打包</p>
+      <h3 id="nameModalTitle">存入记忆箱</h3>
+      <p id="nameModalDesc">起个名字，方便以后回看与再复制</p>
       <input id="nameModalInput" type="text" maxlength="60" placeholder="例如：口播版A_满意">
       <div class="row">
         <button type="button" id="nameModalCancel" class="secondary">取消</button>
         <button type="button" id="nameModalOk" class="success">确认保存</button>
       </div>
     </div>
+  </div>
+
+  <!-- 放大预览 -->
+  <div id="zoomLightbox" class="zoomLightbox" role="dialog" aria-modal="true" aria-label="放大预览">
+    <div class="zoomBar">
+      <span id="zoomTitle">预览</span>
+      <button type="button" id="zoomOutBtn" class="secondary">缩小 −</button>
+      <button type="button" id="zoomResetBtn" class="secondary">复位</button>
+      <button type="button" id="zoomInBtn" class="secondary">放大 +</button>
+      <button type="button" id="zoomCopyBtn" class="success">复制此图</button>
+      <button type="button" id="zoomCloseBtn" class="orange">关闭</button>
+    </div>
+    <div class="zoomStage" id="zoomStage">
+      <img id="zoomImg" alt="预览">
+    </div>
+    <div class="zoomHint">滚轮缩放 · 拖动查看 · 双击复位 · Esc 关闭 · 可查瑕疵</div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -5055,15 +5168,32 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "poolPickCell" + (used.has(cellKey(item.id, i)) ? " used" : "");
-        btn.title = `第 ${i + 1} 格 · 点击填入成片下一空位`;
+        btn.title = `第 ${i + 1} 格 · 点击填入成片 · 右下角 🔍 放大查瑕疵`;
         const cv = document.createElement("canvas");
         drawCellThumb(item.img, i, cv);
         const n = document.createElement("span");
         n.className = "n";
         n.textContent = String(i + 1);
+        const zoom = document.createElement("button");
+        zoom.type = "button";
+        zoom.className = "zoomChip";
+        zoom.title = "放大预览";
+        zoom.textContent = "🔍";
+        zoom.addEventListener("click", e => {
+          e.preventDefault();
+          e.stopPropagation();
+          const piece = extractCellToCanvas(item.img, i, 900);
+          openZoomPreview(piece, `素材格 ${i + 1} · 查瑕疵`);
+        });
         btn.appendChild(cv);
         btn.appendChild(n);
+        btn.appendChild(zoom);
         btn.addEventListener("click", () => pickPoolCell(item.id, i));
+        btn.addEventListener("dblclick", e => {
+          e.preventDefault();
+          const piece = extractCellToCanvas(item.img, i, 900);
+          openZoomPreview(piece, `素材格 ${i + 1} · 查瑕疵`);
+        });
         poolPickGridEl.appendChild(btn);
       }
     }
@@ -5090,6 +5220,18 @@
             const cv = document.createElement("canvas");
             drawCellThumb(item.img, filmSlots[i].cellIndex, cv);
             slot.appendChild(cv);
+            const zoom = document.createElement("button");
+            zoom.type = "button";
+            zoom.className = "zoomChip";
+            zoom.title = "放大预览此格";
+            zoom.textContent = "🔍";
+            zoom.addEventListener("click", e => {
+              e.preventDefault();
+              e.stopPropagation();
+              const piece = extractCellToCanvas(item.img, filmSlots[i].cellIndex, 900);
+              openZoomPreview(piece, `成片第 ${i + 1} 格 · 查瑕疵`);
+            });
+            slot.appendChild(zoom);
           }
           const clr = document.createElement("button");
           clr.type = "button";
@@ -5146,7 +5288,7 @@
       if (filmStatusEl) {
         const next = nextEmptySlot();
         filmStatusEl.textContent = n >= 9
-          ? "成片 9/9 · 可合成导出；拖拽槽位可继续调序"
+          ? "成片 9/9 · 可复制 / 存记忆箱 / 放大查瑕疵"
           : `成片 ${n}/9 · 下一空位：第 ${next + 1} 格`;
       }
     }
@@ -5290,7 +5432,224 @@
       img.src = c.toDataURL("image/png");
     }
 
-    /* —— 成品文件箱（IndexedDB） —— */
+    /* —— 放大预览 lightbox —— */
+    let zoomState = { scale: 1, x: 0, y: 0, dragging: false, lastX: 0, lastY: 0, blob: null, objectUrl: null };
+
+    function applyZoomTransform() {
+      const img = document.getElementById("zoomImg");
+      if (!img) return;
+      img.style.transform = `translate(${zoomState.x}px, ${zoomState.y}px) scale(${zoomState.scale})`;
+    }
+
+    function closeZoomPreview() {
+      const box = document.getElementById("zoomLightbox");
+      if (box) box.classList.remove("open");
+      const img = document.getElementById("zoomImg");
+      if (img) img.removeAttribute("src");
+      if (zoomState.objectUrl) {
+        try { URL.revokeObjectURL(zoomState.objectUrl); } catch (_) {}
+      }
+      zoomState = { scale: 1, x: 0, y: 0, dragging: false, lastX: 0, lastY: 0, blob: null, objectUrl: null };
+    }
+
+    async function resolveToObjectUrl(source) {
+      if (!source) return null;
+      if (typeof source === "string") return { url: source, blob: null, revoke: false };
+      if (source instanceof Blob) {
+        return { url: URL.createObjectURL(source), blob: source, revoke: true };
+      }
+      if (source instanceof HTMLCanvasElement) {
+        const blob = await canvasToBlob(source);
+        return { url: URL.createObjectURL(blob), blob, revoke: true };
+      }
+      if (source instanceof HTMLImageElement && source.src) {
+        return { url: source.src, blob: null, revoke: false };
+      }
+      return null;
+    }
+
+    async function openZoomPreview(source, title = "放大预览") {
+      const resolved = await resolveToObjectUrl(source);
+      if (!resolved || !resolved.url) {
+        showActionToast("无法预览该图", "warn");
+        return;
+      }
+      if (zoomState.objectUrl) {
+        try { URL.revokeObjectURL(zoomState.objectUrl); } catch (_) {}
+      }
+      zoomState = {
+        scale: 1,
+        x: 0,
+        y: 0,
+        dragging: false,
+        lastX: 0,
+        lastY: 0,
+        blob: resolved.blob,
+        objectUrl: resolved.revoke ? resolved.url : null
+      };
+      const box = document.getElementById("zoomLightbox");
+      const img = document.getElementById("zoomImg");
+      const t = document.getElementById("zoomTitle");
+      if (t) t.textContent = title;
+      if (img) {
+        img.onload = () => {
+          zoomState.scale = 1;
+          zoomState.x = 0;
+          zoomState.y = 0;
+          applyZoomTransform();
+        };
+        img.src = resolved.url;
+      }
+      applyZoomTransform();
+      if (box) box.classList.add("open");
+    }
+
+    function zoomBy(factor, cx, cy) {
+      const stage = document.getElementById("zoomStage");
+      const prev = zoomState.scale;
+      const next = Math.min(8, Math.max(0.2, prev * factor));
+      if (stage && cx != null && cy != null) {
+        const rect = stage.getBoundingClientRect();
+        const px = cx - rect.left - rect.width / 2;
+        const py = cy - rect.top - rect.height / 2;
+        // 以指针为中心缩放
+        zoomState.x = px - (px - zoomState.x) * (next / prev);
+        zoomState.y = py - (py - zoomState.y) * (next / prev);
+      }
+      zoomState.scale = next;
+      applyZoomTransform();
+    }
+
+    function wireZoomLightbox() {
+      const stage = document.getElementById("zoomStage");
+      document.getElementById("zoomCloseBtn")?.addEventListener("click", closeZoomPreview);
+      document.getElementById("zoomInBtn")?.addEventListener("click", () => zoomBy(1.25));
+      document.getElementById("zoomOutBtn")?.addEventListener("click", () => zoomBy(1 / 1.25));
+      document.getElementById("zoomResetBtn")?.addEventListener("click", () => {
+        zoomState.scale = 1;
+        zoomState.x = 0;
+        zoomState.y = 0;
+        applyZoomTransform();
+      });
+      document.getElementById("zoomCopyBtn")?.addEventListener("click", async () => {
+        try {
+          let blob = zoomState.blob;
+          if (!blob) {
+            const img = document.getElementById("zoomImg");
+            if (!img || !img.src) return;
+            const c = document.createElement("canvas");
+            c.width = img.naturalWidth || img.width;
+            c.height = img.naturalHeight || img.height;
+            c.getContext("2d").drawImage(img, 0, 0);
+            blob = await canvasToBlob(c);
+          }
+          const ok = await copyBlobToClipboard(blob);
+          if (ok) {
+            await saveBlobToMemoryBox(blob, { askName: false, suggestedName: defaultProductName() + "_预览复制" });
+            showActionToast("已复制，并记入记忆箱", "success");
+          }
+        } catch (err) {
+          console.error(err);
+          showActionToast("复制失败", "warn");
+        }
+      });
+      document.getElementById("zoomLightbox")?.addEventListener("click", e => {
+        if (e.target && e.target.id === "zoomLightbox") closeZoomPreview();
+      });
+      stage?.addEventListener("wheel", e => {
+        e.preventDefault();
+        const factor = e.deltaY > 0 ? 1 / 1.12 : 1.12;
+        zoomBy(factor, e.clientX, e.clientY);
+      }, { passive: false });
+      stage?.addEventListener("pointerdown", e => {
+        zoomState.dragging = true;
+        zoomState.lastX = e.clientX;
+        zoomState.lastY = e.clientY;
+        stage.classList.add("is-panning");
+        stage.setPointerCapture?.(e.pointerId);
+      });
+      stage?.addEventListener("pointermove", e => {
+        if (!zoomState.dragging) return;
+        zoomState.x += e.clientX - zoomState.lastX;
+        zoomState.y += e.clientY - zoomState.lastY;
+        zoomState.lastX = e.clientX;
+        zoomState.lastY = e.clientY;
+        applyZoomTransform();
+      });
+      const endPan = e => {
+        zoomState.dragging = false;
+        stage?.classList.remove("is-panning");
+        try { stage?.releasePointerCapture?.(e.pointerId); } catch (_) {}
+      };
+      stage?.addEventListener("pointerup", endPan);
+      stage?.addEventListener("pointercancel", endPan);
+      stage?.addEventListener("dblclick", () => {
+        zoomState.scale = 1;
+        zoomState.x = 0;
+        zoomState.y = 0;
+        applyZoomTransform();
+      });
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape" && document.getElementById("zoomLightbox")?.classList.contains("open")) {
+          closeZoomPreview();
+        }
+      });
+    }
+
+    async function copyBlobToClipboard(blob) {
+      if (!blob) return false;
+      if (navigator.clipboard && window.ClipboardItem) {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ [blob.type || "image/png"]: blob })]);
+          return true;
+        } catch (err) {
+          console.warn(err);
+        }
+      }
+      return false;
+    }
+
+    async function copyCanvasToClipboard(canvas, { saveMemory = true, name } = {}) {
+      if (!canvas) return false;
+      try {
+        const scale = typeof getExportScale === "function" ? getExportScale() : 1;
+        const scaled = scale > 1 && typeof scaleCanvas === "function" ? scaleCanvas(canvas, scale) : canvas;
+        const blob = await canvasToBlob(scaled);
+        const ok = await copyBlobToClipboard(blob);
+        if (!ok) {
+          showActionToast("复制失败：请用 HTTPS/本机服务打开，或改用下载", "warn");
+          return false;
+        }
+        if (saveMemory) {
+          await saveBlobToMemoryBox(blob, {
+            askName: false,
+            suggestedName: name || defaultProductName(),
+            w: scaled.width,
+            h: scaled.height
+          });
+        }
+        showActionToast(saveMemory ? "已复制到剪贴板 · 已记入记忆箱" : "已复制到剪贴板", "success");
+        return true;
+      } catch (err) {
+        console.error(err);
+        showActionToast("复制失败", "warn");
+        return false;
+      }
+    }
+
+    async function composeAndCopy() {
+      const c = composeFilmCanvas();
+      if (!c) return;
+      await copyCanvasToClipboard(c, { saveMemory: true, name: defaultProductName() });
+    }
+
+    async function zoomFilmCompose() {
+      const c = composeFilmCanvas();
+      if (!c) return;
+      openZoomPreview(c, "成片放大预览 · 查瑕疵");
+    }
+
+    /* —— 记忆箱（IndexedDB） —— */
     const BOX_DB_NAME = "vedio-design-product-box-v1";
     const BOX_STORE = "products";
     let productCache = []; // { id, name, createdAt, w, h, thumb }
@@ -5377,7 +5736,7 @@
     function defaultProductName() {
       const d = new Date();
       const p = n => String(n).padStart(2, "0");
-      return `成品_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+      return `记忆_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
     }
 
     function openNameModal(defaultName, title, desc) {
@@ -5390,8 +5749,8 @@
           resolve(window.prompt(title || "命名", defaultName) || null);
           return;
         }
-        if (t) t.textContent = title || "存入成品箱";
-        if (d) d.textContent = desc || "给成品起名，方便打包与查找";
+        if (t) t.textContent = title || "存入记忆箱";
+        if (d) d.textContent = desc || "起名后可回看、放大查瑕疵、一键再复制";
         input.value = defaultName || defaultProductName();
         modal.classList.add("open");
         nameModalResolve = resolve;
@@ -5435,7 +5794,7 @@
     }
 
     function sanitizeFileName(name) {
-      return String(name || "成品").replace(/[\\/:*?"<>|]/g, "_").slice(0, 60) || "成品";
+      return String(name || "记忆图").replace(/[\\/:*?"<>|]/g, "_").slice(0, 60) || "记忆图";
     }
 
     async function refreshProductBox() {
@@ -5456,7 +5815,7 @@
         renderProductList();
       } catch (err) {
         console.error(err);
-        showActionToast("成品箱读取失败", "warn");
+        showActionToast("记忆箱读取失败", "warn");
       }
     }
 
@@ -5467,7 +5826,7 @@
       if (!listEl) return;
       listEl.innerHTML = "";
       if (!productCache.length) {
-        listEl.innerHTML = '<div class="productEmpty">成品箱为空<br>成片 9/9 后点「存入成品箱」</div>';
+        listEl.innerHTML = '<div class="productEmpty">记忆箱为空<br>复制成片 / 存入记忆箱 后可在此回看</div>';
         return;
       }
       productCache.forEach(item => {
@@ -5480,7 +5839,7 @@
         chk.type = "checkbox";
         chk.className = "productCheck";
         chk.checked = productSelected.has(item.id);
-        chk.title = "勾选以便打包";
+        chk.title = "勾选以便批量复制/打包";
         chk.addEventListener("change", () => {
           if (chk.checked) productSelected.add(item.id);
           else productSelected.delete(item.id);
@@ -5489,6 +5848,12 @@
         const img = document.createElement("img");
         img.src = item.thumb || "";
         img.alt = item.name;
+        img.title = "点击放大查看瑕疵";
+        img.addEventListener("click", async () => {
+          const full = (await boxGetAll()).find(x => x.id === item.id);
+          if (full?.blob) openZoomPreview(full.blob, item.name || "记忆图");
+          else showActionToast("无法预览", "warn");
+        });
         tw.appendChild(chk);
         tw.appendChild(img);
 
@@ -5521,17 +5886,26 @@
 
         const ops = document.createElement("div");
         ops.className = "productOps";
-        const dl = document.createElement("button");
-        dl.type = "button";
-        dl.className = "secondary";
-        dl.textContent = "下载";
-        dl.addEventListener("click", () => downloadProduct(item.id));
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "success";
+        copyBtn.textContent = "复制";
+        copyBtn.addEventListener("click", () => copyProduct(item.id));
+        const viewBtn = document.createElement("button");
+        viewBtn.type = "button";
+        viewBtn.className = "secondary";
+        viewBtn.textContent = "放大";
+        viewBtn.addEventListener("click", async () => {
+          const full = (await boxGetAll()).find(x => x.id === item.id);
+          if (full?.blob) openZoomPreview(full.blob, item.name || "记忆图");
+        });
         const del = document.createElement("button");
         del.type = "button";
         del.className = "warn";
         del.textContent = "删除";
         del.addEventListener("click", () => deleteProduct(item.id));
-        ops.appendChild(dl);
+        ops.appendChild(copyBtn);
+        ops.appendChild(viewBtn);
         ops.appendChild(del);
 
         row.appendChild(tw);
@@ -5541,11 +5915,57 @@
       });
     }
 
+    async function saveBlobToMemoryBox(blob, { askName = false, suggestedName, w, h } = {}) {
+      if (!blob) return null;
+      let name = suggestedName || defaultProductName();
+      if (askName) {
+        const n = await openNameModal(name, "存入记忆箱", "起名后可回看、放大、再复制");
+        if (n == null) {
+          showActionToast("已取消保存", "info");
+          return null;
+        }
+        name = (n || "").trim() || defaultProductName();
+      }
+      try {
+        // 缩略图
+        const url = URL.createObjectURL(blob);
+        const img = await new Promise((resolve, reject) => {
+          const im = new Image();
+          im.onload = () => resolve(im);
+          im.onerror = reject;
+          im.src = url;
+        });
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth || img.width;
+        c.height = img.naturalHeight || img.height;
+        c.getContext("2d").drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        const thumb = makeThumbDataUrl(c);
+        const record = {
+          id: "mem_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+          name,
+          createdAt: Date.now(),
+          w: w || c.width,
+          h: h || c.height,
+          thumb,
+          blob,
+          mime: blob.type || "image/png"
+        };
+        await boxPut(record);
+        productSelected.add(record.id);
+        await refreshProductBox();
+        return record;
+      } catch (err) {
+        console.error(err);
+        return null;
+      }
+    }
+
     async function saveCanvasToProductBox(canvas, { askName = true, suggestedName } = {}) {
       if (!canvas) return null;
       let name = suggestedName || defaultProductName();
       if (askName) {
-        const n = await openNameModal(name, "存入成品箱", "命名后保存在本机成品箱，可随时下载或打包");
+        const n = await openNameModal(name, "存入记忆箱", "起名后可回看、放大查瑕疵、再复制");
         if (n == null) {
           showActionToast("已取消保存", "info");
           return null;
@@ -5556,29 +5976,25 @@
         const scale = typeof getExportScale === "function" ? getExportScale() : 1;
         const scaled = scale > 1 && typeof scaleCanvas === "function" ? scaleCanvas(canvas, scale) : canvas;
         const blob = await canvasToBlob(scaled);
-        const thumb = makeThumbDataUrl(scaled);
-        const record = {
-          id: "prod_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
-          name,
-          createdAt: Date.now(),
+        const record = await saveBlobToMemoryBox(blob, {
+          askName: false,
+          suggestedName: name,
           w: scaled.width,
-          h: scaled.height,
-          thumb,
-          blob,
-          mime: "image/png"
-        };
-        await boxPut(record);
-        productSelected.add(record.id);
-        await refreshProductBox();
-        const panel = document.getElementById("productBoxPanel");
-        if (panel) {
-          try { panel.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_) {}
+          h: scaled.height
+        });
+        if (record) {
+          const panel = document.getElementById("productBoxPanel");
+          if (panel) {
+            try { panel.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_) {}
+          }
+          showActionToast(`已存入记忆箱「${name}」`, "success");
+        } else {
+          showActionToast("存入记忆箱失败", "warn");
         }
-        showActionToast(`已存入成品箱「${name}」`, "success");
         return record;
       } catch (err) {
         console.error(err);
-        showActionToast("存入成品箱失败（空间不足？）", "warn");
+        showActionToast("存入记忆箱失败（空间不足？）", "warn");
         return null;
       }
     }
@@ -5589,11 +6005,26 @@
       await saveCanvasToProductBox(c, { askName: true, suggestedName: defaultProductName() });
     }
 
+    async function copyProduct(id) {
+      try {
+        const full = (await boxGetAll()).find(x => x.id === id);
+        if (!full || !full.blob) {
+          showActionToast("找不到该图", "warn");
+          return;
+        }
+        const ok = await copyBlobToClipboard(full.blob);
+        showActionToast(ok ? "已复制到剪贴板" : "复制失败，可点放大后重试", ok ? "success" : "warn");
+      } catch (err) {
+        console.error(err);
+        showActionToast("复制失败", "warn");
+      }
+    }
+
     async function downloadProduct(id) {
       try {
         const full = (await boxGetAll()).find(x => x.id === id);
         if (!full || !full.blob) {
-          showActionToast("找不到该成品", "warn");
+          showActionToast("找不到该图", "warn");
           return;
         }
         const a = document.createElement("a");
@@ -5613,7 +6044,7 @@
         await boxDelete(id);
         productSelected.delete(id);
         await refreshProductBox();
-        showActionToast("已从成品箱删除", "warn");
+        showActionToast("已从记忆箱删除", "warn");
       } catch (err) {
         console.error(err);
         showActionToast("删除失败", "warn");
@@ -5624,7 +6055,7 @@
       const list = await boxGetAll();
       const targets = list.filter(p => ids.includes(p.id));
       if (!targets.length) {
-        showActionToast("请先勾选成品，或箱中为空", "warn");
+        showActionToast("请先勾选图片，或记忆箱为空", "warn");
         return;
       }
       if (typeof JSZip === "undefined") {
@@ -5653,7 +6084,7 @@
         const content = await zip.generateAsync({ type: "blob" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(content);
-        a.download = stampFilename("成品箱打包", "zip");
+        a.download = stampFilename("记忆箱打包", "zip");
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 5000);
         showActionToast(`已打包 ${targets.length} 张 ZIP`, "success");
@@ -5677,18 +6108,28 @@
     document.getElementById("filmClearBtn2")?.addEventListener("click", () => clearFilm());
     document.getElementById("filmComposeBtn")?.addEventListener("click", () => composeAndExport());
     document.getElementById("filmComposeBtn2")?.addEventListener("click", () => composeAndExport());
+    document.getElementById("filmCopyBtn")?.addEventListener("click", () => composeAndCopy());
+    document.getElementById("filmCopyBtn2")?.addEventListener("click", () => composeAndCopy());
+    document.getElementById("filmZoomBtn")?.addEventListener("click", () => zoomFilmCompose());
+    document.getElementById("filmZoomBtn2")?.addEventListener("click", () => zoomFilmCompose());
     document.getElementById("filmSaveBoxBtn")?.addEventListener("click", () => composeAndSaveToBox());
     document.getElementById("filmSaveBoxBtn2")?.addEventListener("click", () => composeAndSaveToBox());
     document.getElementById("filmApplyCanvasBtn")?.addEventListener("click", () => composeToCanvas());
     document.getElementById("filmApplyCanvasBtn2")?.addEventListener("click", () => composeToCanvas());
     document.getElementById("boxPackBtn")?.addEventListener("click", () => packProducts([...productSelected]));
-    document.getElementById("boxPackAllBtn")?.addEventListener("click", async () => {
-      const all = await boxGetAll();
-      packProducts(all.map(p => p.id));
+    document.getElementById("boxCopySelectedBtn")?.addEventListener("click", async () => {
+      const ids = [...productSelected];
+      if (!ids.length) {
+        showActionToast("请先勾选要复制的图", "warn");
+        return;
+      }
+      // 剪贴板一次一张：复制最新勾选的第一张
+      await copyProduct(ids[0]);
+      if (ids.length > 1) showActionToast(`已复制第 1 张（共勾选 ${ids.length}，剪贴板一次一张）`, "info");
     });
     document.getElementById("boxSelectAllBtn")?.addEventListener("click", () => {
       if (!productCache.length) {
-        showActionToast("成品箱为空", "warn");
+        showActionToast("记忆箱为空", "warn");
         return;
       }
       const allSelected = productCache.every(p => productSelected.has(p.id));
@@ -5703,15 +6144,15 @@
     });
     document.getElementById("boxClearBtn")?.addEventListener("click", async () => {
       if (!productCache.length) {
-        showActionToast("成品箱已空", "info");
+        showActionToast("记忆箱已空", "info");
         return;
       }
-      if (!window.confirm(`确定清空成品箱全部 ${productCache.length} 张？`)) return;
+      if (!window.confirm(`确定清空记忆箱全部 ${productCache.length} 张？`)) return;
       try {
         await boxClearAll();
         productSelected.clear();
         await refreshProductBox();
-        showActionToast("成品箱已清空", "warn");
+        showActionToast("记忆箱已清空", "warn");
       } catch (err) {
         console.error(err);
         showActionToast("清空失败", "warn");
@@ -5737,6 +6178,7 @@
     renderFilmBoard();
     renderPoolPickGrid();
     refreshProductBox();
+    wireZoomLightbox();
   </script>
   <button id="helpFab" class="helpFab print-hide" type="button" title="快捷键帮助 (?)" aria-label="打开帮助">?</button>
   <div id="helpModal" class="helpModal" role="dialog" aria-modal="true" aria-label="快捷键帮助">
@@ -5747,10 +6189,10 @@
         <li><kbd>Ctrl</kbd>/<kbd>Shift</kbd>+点击 多选字幕框</li>
         <li><kbd>Delete</kbd> 删除选中框 · <kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤回 · <kbd>Ctrl</kbd>+<kbd>Y</kbd> 重做</li>
         <li>点左/右分镜图选格，<kbd>Enter</kbd> 应用到当前宫格</li>
-        <li><strong>顺序拼板</strong>：多图进池 → 点小格填 1→9 → 拖拽调序 → 合成</li>
-        <li><strong>双图快修</strong>：首屏左右两大投放区；左图定基准比例；替换 cover 对齐</li>
-        <li><strong>成品箱</strong>：命名存入 · 改名 · 下载 · 打包 ZIP</li>
-        <li>字幕/纯画面在「更多设置」；图片仅本机处理</li>
+        <li><strong>顺序拼板</strong>：多图进池 → 点小格 1→9 → 复制成片 / 记忆箱</li>
+        <li><strong>放大预览</strong>：分镜/成片/记忆图可 🔍 缩放拖动查瑕疵</li>
+        <li><strong>记忆箱</strong>：回看已复制的图 · 再复制 · 本机保存</li>
+        <li><strong>双图快修</strong>：左右大投放区 · 左图定基准 · cover 对齐</li>
         <li>按 <kbd>?</kbd> 再次打开本帮助</li>
       </ul>
       <div class="helpActions">
