@@ -9,43 +9,48 @@
   <meta name="og:description" content="从即梦拖入九宫格 → 三行脚本 → 导出 PNG。打开即用，图片不上传。">
   <title>即梦九宫格字幕助手</title>
   <style>
-    /* —— Liquid Glass design system —— */
+    /* —— Liquid Glass design system v2 —— */
     :root {
-      --bg: #e8eaf2;
-      --bg-glow-1: rgba(120, 170, 255, 0.45);
-      --bg-glow-2: rgba(180, 140, 255, 0.28);
-      --bg-glow-3: rgba(100, 220, 200, 0.22);
-      --glass: rgba(255, 255, 255, 0.52);
-      --glass-strong: rgba(255, 255, 255, 0.72);
-      --glass-soft: rgba(255, 255, 255, 0.38);
-      --glass-edge: rgba(255, 255, 255, 0.72);
-      --glass-edge-dim: rgba(255, 255, 255, 0.28);
+      --bg: #e6e9f3;
+      --bg-glow-1: rgba(110, 168, 255, 0.42);
+      --bg-glow-2: rgba(176, 140, 255, 0.26);
+      --bg-glow-3: rgba(96, 214, 198, 0.2);
+      --glass: rgba(255, 255, 255, 0.55);
+      --glass-strong: rgba(255, 255, 255, 0.78);
+      --glass-soft: rgba(255, 255, 255, 0.4);
+      --glass-edge: rgba(255, 255, 255, 0.78);
+      --glass-edge-dim: rgba(255, 255, 255, 0.32);
       --surface: var(--glass);
-      --surface-solid: rgba(255, 255, 255, 0.88);
-      --surface-2: rgba(255, 255, 255, 0.42);
-      --ink: #14141a;
-      --muted: #6b6b76;
-      --line: rgba(60, 60, 67, 0.1);
+      --surface-solid: rgba(255, 255, 255, 0.9);
+      --surface-2: rgba(255, 255, 255, 0.44);
+      --ink: #121218;
+      --muted: #6a6a76;
+      --line: rgba(40, 44, 56, 0.09);
       --primary: #0a84ff;
       --primary-2: #0066d6;
-      --soft: rgba(10, 132, 255, 0.12);
+      --soft: rgba(10, 132, 255, 0.11);
       --blue: #0a84ff;
       --red: #ff453a;
       --orange: #ff9f0a;
       --green: #30d158;
-      --radius: 22px;
-      --radius-sm: 16px;
-      --radius-lg: 28px;
-      --radius-xl: 36px;
-      --shadow: 0 8px 32px rgba(20, 24, 40, 0.08),
-                0 1px 0 rgba(255,255,255,0.65) inset,
-                0 -1px 0 rgba(0,0,0,0.03) inset;
-      --shadow-soft: 0 4px 18px rgba(20, 24, 40, 0.05),
-                     0 1px 0 rgba(255,255,255,0.55) inset;
-      --shadow-float: 0 16px 48px rgba(20, 24, 40, 0.12),
-                      0 1px 0 rgba(255,255,255,0.7) inset;
-      --blur: saturate(180%) blur(28px);
-      --blur-sm: saturate(160%) blur(16px);
+      --radius: 20px;
+      --radius-sm: 14px;
+      --radius-lg: 24px;
+      --radius-xl: 32px;
+      --space-1: 6px;
+      --space-2: 10px;
+      --space-3: 14px;
+      --space-4: 18px;
+      --shadow: 0 10px 36px rgba(18, 22, 36, 0.07),
+                0 1px 0 rgba(255,255,255,0.7) inset,
+                0 -0.5px 0 rgba(0,0,0,0.025) inset;
+      --shadow-soft: 0 4px 16px rgba(18, 22, 36, 0.045),
+                     0 1px 0 rgba(255,255,255,0.6) inset;
+      --shadow-float: 0 18px 52px rgba(18, 22, 36, 0.1),
+                      0 1px 0 rgba(255,255,255,0.75) inset;
+      --blur: saturate(185%) blur(32px);
+      --blur-sm: saturate(165%) blur(18px);
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
       --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
         "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
     }
@@ -70,9 +75,9 @@
     }
     .workspace {
       display: grid;
-      grid-template-columns: minmax(300px, 372px) minmax(0, 1fr);
-      gap: 16px;
-      padding: 16px;
+      grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+      gap: 18px;
+      padding: 18px;
       min-height: 100vh;
       min-height: 100dvh;
       align-items: start;
@@ -89,27 +94,27 @@
     }
     .topbar {
       position: sticky;
-      top: 16px;
+      top: 18px;
       z-index: 20;
       align-self: start;
-      max-height: calc(100vh - 32px);
-      max-height: calc(100dvh - 32px);
+      max-height: calc(100vh - 36px);
+      max-height: calc(100dvh - 36px);
       overflow: auto;
-      background: linear-gradient(165deg, rgba(255,255,255,0.72) 0%, rgba(255,255,255,0.48) 100%);
+      background: linear-gradient(160deg, rgba(255,255,255,0.78) 0%, rgba(255,255,255,0.52) 55%, rgba(248,250,255,0.46) 100%);
       backdrop-filter: var(--blur);
       -webkit-backdrop-filter: var(--blur);
       border: 1px solid var(--glass-edge-dim);
       border-radius: var(--radius-xl);
       box-shadow: var(--shadow-float);
-      padding: 16px;
-      scrollbar-width: none; /* 隐藏侧栏滚动条，保留滚动 */
+      padding: 16px 15px 18px;
+      scrollbar-width: none;
       -ms-overflow-style: none;
     }
     .topbar::-webkit-scrollbar { width: 0; height: 0; display: none; }
     .topMain {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 12px;
+      gap: 11px;
       align-items: stretch;
     }
     .brand {
@@ -117,19 +122,19 @@
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       min-width: 0;
-      padding: 8px 8px 6px;
+      padding: 6px 6px 4px;
       text-align: center;
     }
     h1 {
       margin: 0;
-      font-size: 21px;
+      font-size: 20.5px;
       font-weight: 780;
-      line-height: 1.18;
-      letter-spacing: -0.04em;
+      line-height: 1.16;
+      letter-spacing: -0.045em;
       text-align: center;
-      background: linear-gradient(135deg, #0c0c12 0%, #2a2a38 55%, #0a84ff 140%);
+      background: linear-gradient(135deg, #0c0c14 0%, #2a2a3a 48%, #0a84ff 130%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
@@ -169,22 +174,26 @@
     button {
       border: 0;
       border-radius: 980px;
-      padding: 11px 16px;
-      min-height: 42px;
+      padding: 10px 15px;
+      min-height: 40px;
       background: var(--primary);
       color: #fff;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 650;
       font-family: var(--font);
       cursor: pointer;
       white-space: nowrap;
       letter-spacing: -0.015em;
-      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
-                  opacity 0.15s ease, filter 0.15s ease, box-shadow 0.18s ease;
-      box-shadow: 0 4px 14px rgba(10, 132, 255, 0.22), 0 1px 0 rgba(255,255,255,0.25) inset;
+      transition: transform 0.16s var(--ease-out),
+                  opacity 0.15s ease, filter 0.15s ease, box-shadow 0.2s ease;
+      box-shadow: 0 4px 14px rgba(10, 132, 255, 0.2), 0 1px 0 rgba(255,255,255,0.28) inset;
     }
-    button:hover { filter: brightness(1.06); }
-    button:active { transform: scale(0.97); opacity: 0.94; }
+    button:hover { filter: brightness(1.05); }
+    button:active { transform: scale(0.975); opacity: 0.95; }
+    button:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(10,132,255,0.28), 0 4px 14px rgba(10,132,255,0.18);
+    }
     button.primary {
       background: linear-gradient(180deg, #3b9bff 0%, var(--primary) 55%, var(--primary-2) 100%);
     }
@@ -268,20 +277,20 @@
     .quickBlock {
       border: 1px solid var(--glass-edge-dim);
       border-radius: var(--radius-lg);
-      background: linear-gradient(165deg, rgba(255,255,255,0.68) 0%, rgba(255,255,255,0.4) 100%);
+      background: linear-gradient(165deg, rgba(255,255,255,0.72) 0%, rgba(255,255,255,0.42) 100%);
       backdrop-filter: var(--blur-sm);
       -webkit-backdrop-filter: var(--blur-sm);
-      padding: 14px;
+      padding: 13px 13px 12px;
       min-width: 0;
       box-shadow: var(--shadow-soft);
     }
     .quickTitle {
       text-align: center;
       letter-spacing: -0.02em;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 750;
       color: var(--ink);
-      margin-bottom: 8px;
+      margin-bottom: 9px;
     }
     .miniDropzone {
       position: relative;
@@ -367,21 +376,17 @@
     .miniGridLabel label { margin-top: 0; }
     .cellPatchHint {
       margin-top: 8px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      background: #fff;
-      border: 1px solid #d9e2ef;
-      color: #475467;
-      font-size: 12px;
+      padding: 9px 11px;
+      border-radius: 14px;
+      background: linear-gradient(165deg, rgba(255,255,255,0.78), rgba(255,255,255,0.48));
+      border: 1px solid var(--glass-edge-dim);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 550;
       line-height: 1.45;
+      box-shadow: var(--shadow-soft);
     }
-    .quickTitle {
-      margin-bottom: 8px;
-      color: #475467;
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0;
-    }
+    /* quickTitle 统一见上方 glass 定义 */
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -2413,6 +2418,419 @@
       body.work-collage .canvasScroller { max-height: none; min-height: 180px; }
       .filmBoard { max-width: 520px; }
     }
+
+    /* ═══════════ UI Polish Pass · 结构 / 质感 / 瑕疵收敛 ═══════════ */
+    ::selection { background: rgba(10,132,255,0.18); color: inherit; }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 70% 45% at 12% 0%, rgba(255,255,255,0.55), transparent 60%),
+        radial-gradient(ellipse 50% 40% at 90% 100%, rgba(255,255,255,0.25), transparent 55%);
+      opacity: 0.85;
+    }
+    .workspace > * { position: relative; z-index: 1; }
+
+    /* 侧栏：分区节奏更均匀 */
+    .topbar .workModeTabs { margin-top: 2px; }
+    .topbar .privacyLine {
+      margin: 4px 0 2px;
+      opacity: 0.88;
+      letter-spacing: 0.01em;
+    }
+    .topbar .moreTools {
+      margin-top: 8px;
+      border-radius: 18px;
+      padding: 2px 8px 10px;
+      overflow: hidden;
+    }
+    .topbar .moreTools summary {
+      letter-spacing: -0.01em;
+      transition: color 0.15s ease;
+    }
+    .topbar .moreTools summary:hover { color: var(--primary); }
+    .topbar .dropzone {
+      min-height: 92px;
+      border-radius: 20px;
+      transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), background 0.2s ease;
+    }
+    .topbar .dropzone:hover {
+      border-color: rgba(10,132,255,0.38);
+      box-shadow: 0 0 0 3px rgba(10,132,255,0.08), var(--shadow-soft);
+    }
+
+    /* 模式切换：更像 iOS segmented */
+    .workModeTabs {
+      padding: 3px;
+      gap: 3px;
+      background: rgba(120,120,128,0.1);
+      border: 1px solid rgba(255,255,255,0.4);
+    }
+    .workModeTabs button {
+      min-height: 38px;
+      font-size: 12.5px;
+      letter-spacing: -0.02em;
+      transition: background 0.18s var(--ease-out), color 0.15s ease, box-shadow 0.18s ease, transform 0.12s ease;
+    }
+    .workModeTabs button:hover:not(.active) { color: var(--ink); }
+    .workModeTabs button.active {
+      background: linear-gradient(180deg, #fff 0%, rgba(255,255,255,0.88) 100%);
+      color: var(--primary);
+      font-weight: 780;
+    }
+
+    /* 双图顶栏操作：更紧凑、层次清晰 */
+    body.work-dual .dualOpsBar {
+      padding: 3px;
+      border-radius: 16px;
+      background: rgba(120,120,128,0.1);
+      border: 1px solid rgba(255,255,255,0.35);
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    body.work-dual .dualOpsBar button {
+      min-height: 40px;
+      font-size: 12.5px;
+      box-shadow: none;
+    }
+    body.work-dual .dualOpsBar button.is-active {
+      box-shadow: 0 0 0 2.5px rgba(255,159,10,0.35);
+    }
+    body.work-dual .dualPrimaryOps,
+    body.work-dual .dualSecondaryOps {
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    body.work-dual .dualPrimaryOps button {
+      min-height: 40px;
+      font-size: 12.5px;
+    }
+    body.work-dual .dualSecondaryOps button {
+      min-height: 36px;
+      font-size: 11.5px;
+      opacity: 0.97;
+    }
+    body.work-dual .dualMetaLine {
+      margin-bottom: 8px;
+      padding: 9px 12px;
+      border-radius: 14px;
+      font-size: 11.5px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.85), rgba(248,249,252,0.7));
+      border: 1px solid rgba(255,255,255,0.55);
+      box-shadow: var(--shadow-soft);
+    }
+
+    /* 变换条：双图 / 拼板统一质感 */
+    .dualTransformBar,
+    .filmTransformBar {
+      border-radius: 18px !important;
+      background: linear-gradient(165deg, rgba(255,159,10,0.1) 0%, rgba(255,255,255,0.72) 55%, rgba(255,255,255,0.5) 100%) !important;
+      border: 1px solid rgba(255,159,10,0.22) !important;
+      box-shadow: 0 6px 20px rgba(255,149,0,0.08), 0 1px 0 rgba(255,255,255,0.65) inset !important;
+      backdrop-filter: var(--blur-sm);
+      -webkit-backdrop-filter: var(--blur-sm);
+    }
+    .dualTransformBar .tft,
+    .filmTransformBar .ftt {
+      font-size: 11.5px !important;
+      font-weight: 780 !important;
+      letter-spacing: -0.02em;
+      color: #3d2e0a !important;
+    }
+    .dualTransformBar .tfh,
+    .filmTransformBar .fth {
+      font-size: 10.5px !important;
+      opacity: 0.9;
+    }
+    .dualTransformBar input[type="range"],
+    .filmTransformBar input[type="range"] {
+      height: 4px;
+      border-radius: 999px;
+    }
+
+    /* 主预览区：更干净的舞台 */
+    .previewWrap {
+      background: linear-gradient(165deg, rgba(255,255,255,0.78) 0%, rgba(255,255,255,0.5) 100%) !important;
+      border: 1px solid var(--glass-edge-dim) !important;
+      box-shadow: var(--shadow-float) !important;
+      overflow: hidden;
+    }
+    .previewHeader {
+      padding: 13px 16px 11px !important;
+      background: linear-gradient(180deg, rgba(255,255,255,0.72), rgba(255,255,255,0.28)) !important;
+      border-bottom: 1px solid rgba(255,255,255,0.4) !important;
+    }
+    .previewHeader strong {
+      font-size: 15px !important;
+      font-weight: 780 !important;
+    }
+    .previewHeader span {
+      font-size: 11.5px !important;
+      max-width: 42em;
+      margin: 0 auto;
+    }
+
+    /* 成片九宫格 */
+    .filmBoard {
+      gap: 11px !important;
+      padding: 14px clamp(12px, 3vw, 24px) 6px !important;
+    }
+    .filmSlot {
+      border-radius: 16px !important;
+      border-width: 1.5px !important;
+      background: linear-gradient(165deg, #fff, #f6f7fb) !important;
+      transition: border-color 0.16s ease, box-shadow 0.18s var(--ease-out), transform 0.14s var(--ease-out) !important;
+    }
+    .filmSlot.filled {
+      border-color: rgba(10,132,255,0.38) !important;
+      box-shadow: 0 8px 22px rgba(10,132,255,0.1) !important;
+    }
+    .filmSlot.filled.is-editing {
+      border-color: #ff9f0a !important;
+      box-shadow: 0 0 0 3px rgba(255,159,10,0.28), 0 10px 28px rgba(255,149,0,0.14) !important;
+      transform: translateY(-1px);
+    }
+    .filmSlot .slotNo {
+      top: 7px !important;
+      min-width: 22px !important;
+      height: 20px !important;
+      line-height: 20px !important;
+      font-size: 11px !important;
+      background: rgba(18,18,24,0.78) !important;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .filmSlot .slotClear {
+      width: 24px !important;
+      height: 24px !important;
+      line-height: 24px !important;
+      font-size: 14px !important;
+      min-height: 0 !important;
+      box-shadow: 0 4px 12px rgba(255,59,48,0.3);
+    }
+    .filmSlot .zoomChip {
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.35);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+    .filmActions {
+      gap: 7px !important;
+      padding: 8px clamp(12px, 3vw, 24px) 6px !important;
+    }
+    .filmActions button {
+      min-height: 40px !important;
+      font-size: 12.5px !important;
+      flex: 1 1 120px !important;
+    }
+    .filmStatus {
+      font-size: 12px !important;
+      font-weight: 600 !important;
+      opacity: 0.9;
+      padding: 2px 14px 12px !important;
+    }
+
+    /* 双图大图区 */
+    body.work-dual .comparePreviewArea {
+      gap: 14px !important;
+      padding: 14px 16px 12px !important;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.35), transparent 40%),
+        linear-gradient(165deg, #f5f7fc 0%, #eef1f8 100%) !important;
+    }
+    body.work-dual .comparePreviewCard {
+      border-radius: 20px !important;
+      border: 1px solid rgba(40,44,56,0.07) !important;
+      box-shadow: 0 12px 36px rgba(15,23,42,0.08), 0 1px 0 rgba(255,255,255,0.8) inset !important;
+      max-width: 440px !important;
+      transition: transform 0.2s var(--ease-out), box-shadow 0.2s ease;
+    }
+    body.work-dual .comparePreviewCard:hover {
+      box-shadow: 0 16px 40px rgba(15,23,42,0.11), 0 1px 0 rgba(255,255,255,0.85) inset !important;
+    }
+    body.work-dual .comparePreviewTitle {
+      border-radius: 999px !important;
+      padding: 6px 14px !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      background: rgba(18,18,24,0.72) !important;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.16);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    body.work-dual .comparePreviewBody {
+      min-height: 360px !important;
+      background-color: #f0f2f7 !important;
+      background-image:
+        linear-gradient(45deg, rgba(0,0,0,0.025) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(0,0,0,0.025) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(0,0,0,0.025) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(0,0,0,0.025) 75%) !important;
+      background-size: 16px 16px !important;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0 !important;
+    }
+    .previewImageStack {
+      border-radius: 12px !important;
+      box-shadow: 0 12px 28px rgba(17,37,67,0.1) !important;
+    }
+    .compareEmpty {
+      font-size: 13px !important;
+      font-weight: 600 !important;
+      color: var(--muted) !important;
+      line-height: 1.55 !important;
+    }
+    .compareEmpty strong {
+      color: var(--ink);
+      font-weight: 780;
+    }
+
+    /* 画布区 */
+    .canvasScroller {
+      background-color: #eef1f6 !important;
+      background-image:
+        linear-gradient(45deg, rgba(0,0,0,0.02) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(0,0,0,0.02) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(0,0,0,0.02) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(0,0,0,0.02) 75%) !important;
+      background-size: 20px 20px !important;
+      padding: 14px !important;
+    }
+    canvas {
+      border-radius: 18px !important;
+      border: 1px solid rgba(40,44,56,0.06) !important;
+      box-shadow: 0 12px 36px rgba(15,23,42,0.1), 0 1px 0 rgba(255,255,255,0.9) inset !important;
+    }
+    .resultToolbar {
+      gap: 8px;
+      padding: 8px 12px;
+    }
+    .resultToolbar button { min-height: 36px; font-size: 12.5px; }
+
+    /* 素材池 */
+    .poolList {
+      min-height: 76px !important;
+      max-height: 96px !important;
+      padding: 6px !important;
+      border-radius: 14px !important;
+      background: rgba(255,255,255,0.4) !important;
+      border: 1px solid rgba(255,255,255,0.45);
+      gap: 8px !important;
+    }
+    .poolThumb {
+      border-radius: 12px !important;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .poolThumb.active {
+      border-color: var(--primary) !important;
+      box-shadow: 0 0 0 3px rgba(10,132,255,0.18) !important;
+    }
+    .poolEmptyHint {
+      border-radius: 14px !important;
+      border-style: dashed !important;
+      background: rgba(10,132,255,0.04) !important;
+    }
+
+    /* 浮钮：纵向节奏 + 玻璃感 */
+    .memoryFab, .helpFab, .guideFab {
+      transition: transform 0.16s var(--ease-out), filter 0.15s ease, box-shadow 0.2s ease !important;
+    }
+    .memoryFab:hover, .helpFab:hover, .guideFab:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+    .memoryDrawer {
+      border-radius: 22px !important;
+      border: 1px solid rgba(255,255,255,0.55) !important;
+      box-shadow: 0 20px 56px rgba(15,23,42,0.16) !important;
+    }
+
+    /* Toast / Footer */
+    .actionToast {
+      font-size: 13.5px !important;
+      font-weight: 650 !important;
+      letter-spacing: -0.015em !important;
+      padding: 11px 20px !important;
+      box-shadow: 0 14px 40px rgba(0,0,0,0.18), 0 1px 0 rgba(255,255,255,0.12) inset !important;
+    }
+    .siteFooter {
+      margin: 0 18px 18px !important;
+      padding: 12px 18px !important;
+      font-size: 11.5px !important;
+      letter-spacing: -0.01em;
+    }
+    .siteFooter a:hover { text-decoration: underline; }
+
+    /* 旧组件对齐 glass */
+    .miniDropzone {
+      border-radius: 14px !important;
+      border: 1.5px dashed rgba(10,132,255,0.28) !important;
+      background: linear-gradient(165deg, rgba(255,255,255,0.7), rgba(255,255,255,0.4)) !important;
+      color: var(--muted) !important;
+      box-shadow: var(--shadow-soft);
+    }
+    .cellPreviewName {
+      border-radius: 10px !important;
+      background: rgba(18,18,24,0.88) !important;
+      font-weight: 700 !important;
+      letter-spacing: -0.02em;
+    }
+    .brandGuideBtn {
+      margin-top: 4px !important;
+      min-height: 30px !important;
+      font-size: 11.5px !important;
+      transition: transform 0.14s var(--ease-out), box-shadow 0.18s ease;
+    }
+    .brandGuideBtn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(10,132,255,0.15);
+    }
+    .versionTag {
+      vertical-align: middle;
+      font-size: 10.5px !important;
+      padding: 2px 7px !important;
+      font-weight: 700 !important;
+    }
+
+    /* 弹窗质感 */
+    .guideCard, .helpCard, .nameCard {
+      border: 1px solid var(--glass-edge-dim) !important;
+      box-shadow: var(--shadow-float) !important;
+    }
+    .guideModal, .helpModal, .nameModal, .zoomLightbox {
+      backdrop-filter: blur(10px) saturate(140%);
+      -webkit-backdrop-filter: blur(10px) saturate(140%);
+    }
+
+    /* 窄屏：留白与触控 */
+    @media (max-width: 900px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        gap: 12px;
+        padding: 12px;
+      }
+      .topbar {
+        position: relative;
+        top: 0;
+        max-height: none;
+        border-radius: 24px;
+      }
+      body.work-dual .comparePreviewArea {
+        grid-template-columns: 1fr !important;
+      }
+      body.work-dual .comparePreviewCard {
+        max-width: none !important;
+      }
+      .filmActions button { flex: 1 1 46% !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body class="subtitles-off work-collage">
@@ -2421,7 +2839,7 @@
       <div class="topMain">
         <div class="brand">
           <h1>即梦九宫格拼板</h1>
-          <p>多图挑格 · 1→9 成片 · 双图快修 · 记忆箱<span class="versionTag">v1.9 glass</span></p>
+          <p>多图挑格 · 1→9 成片 · 双图快修 · 记忆箱<span class="versionTag">v2.0 polish</span></p>
           <button type="button" class="brandGuideBtn" id="openGuideBtn">给别人看 · 用法说明</button>
         </div>
 
