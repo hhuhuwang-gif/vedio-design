@@ -1637,11 +1637,68 @@
     body.work-collage .dualOpsBar,
     body.work-collage .dualMetaLine,
     body.work-collage .dualPrimaryOps,
-    body.work-collage .dualSecondaryOps { display: none !important; }
+    body.work-collage .dualSecondaryOps,
+    body.work-collage .dualTransformBar { display: none !important; }
     body:not(.work-dual) .dualOpsBar,
     body:not(.work-dual) .dualMetaLine,
     body:not(.work-dual) .dualPrimaryOps,
-    body:not(.work-dual) .dualSecondaryOps { display: none !important; }
+    body:not(.work-dual) .dualSecondaryOps,
+    body:not(.work-dual) .dualTransformBar { display: none !important; }
+    /* 双图分镜自由变换条（预览后出现） */
+    .dualTransformBar {
+      display: none;
+      margin: 0 0 10px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: linear-gradient(165deg, rgba(255,149,0,0.12), rgba(255,255,255,0.55));
+      border: 1px solid rgba(255,149,0,0.28);
+      box-shadow: 0 2px 12px rgba(20,24,40,0.05);
+    }
+    body.work-dual .dualTransformBar.is-active { display: block; }
+    .dualTransformBar .tft {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      margin: 0 0 8px;
+      letter-spacing: -0.02em;
+    }
+    .dualTransformBar .tfr {
+      display: grid;
+      grid-template-columns: auto 1fr auto auto;
+      gap: 6px;
+      align-items: center;
+    }
+    .dualTransformBar .tfr button {
+      min-height: 36px;
+      padding: 0 12px;
+      font-size: 12px;
+      font-weight: 750;
+      border-radius: 980px;
+    }
+    .dualTransformBar input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+    }
+    .dualTransformBar .tfh {
+      margin: 8px 0 0;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .dualTransformBar .tfScaleLabel {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--primary);
+      min-width: 42px;
+      text-align: center;
+    }
+    body.work-dual.canvas-patch-drag #canvas {
+      cursor: grab !important;
+    }
+    body.work-dual.canvas-patch-dragging #canvas {
+      cursor: grabbing !important;
+    }
     .collagePanel { margin-bottom: 0; }
     .poolEmptyHint {
       width: 100%;
@@ -2339,6 +2396,21 @@
           <button type="button" id="clearPatchBtnTop" class="warn">清除预览</button>
           <button type="button" id="dualCopyResultBtnTop" class="success">复制左图结果</button>
         </div>
+        <!-- 预览后：分镜自由缩放 / 拖动构图，再锁定 -->
+        <div class="dualTransformBar" id="dualTransformBar" aria-label="分镜自由变换">
+          <div class="tft">分镜自由变换 · 滚轮缩放 · 拖目标格平移</div>
+          <div class="tfr">
+            <button type="button" id="patchZoomOutBtn" class="secondary" title="缩小">缩小 −</button>
+            <input id="patchScaleRange" type="range" min="40" max="320" value="100" step="1" title="缩放">
+            <span class="tfScaleLabel" id="patchScaleLabel">100%</span>
+            <button type="button" id="patchZoomInBtn" class="secondary" title="放大">放大 +</button>
+          </div>
+          <div class="tfr" style="margin-top:6px;grid-template-columns:1fr 1fr;">
+            <button type="button" id="patchResetTfBtn" class="secondary">复位构图</button>
+            <button type="button" id="patchFitContainBtn" class="secondary" title="完整显示源格（可能留边）">完整显示</button>
+          </div>
+          <p class="tfh">目标格比例固定不变形。拖成品画布上的<strong>红框格</strong>平移内容，滚轮缩放；满意后点「应用到左图」锁定。</p>
+        </div>
         <!-- 双图次级：镜像/互换/撤回等上移，不 sticky -->
         <div class="dualSecondaryOps" id="dualSecondaryOps">
           <button id="dualSaveMemoryBtn" class="orange" type="button">左图存记忆箱</button>
@@ -2553,7 +2625,7 @@
           <button id="applyPatchBtn" type="button" class="hidden-file" tabindex="-1" aria-hidden="true">应用</button>
           <button id="clearPatchBtn" type="button" class="hidden-file" tabindex="-1" aria-hidden="true">清除</button>
           <button id="dualCopyResultBtn" type="button" class="hidden-file" tabindex="-1" aria-hidden="true">复制</button>
-          <div class="cellPatchHint" id="cellPatchHint">顶部：预览/应用/复制 · 镜像/互换/撤回 · 点右侧大图选格；Z/X/V 放大。</div>
+          <div class="cellPatchHint" id="cellPatchHint">顶部：预览后可缩放/拖动构图再应用锁定 · 镜像/互换 · Z/X/V 放大。</div>
         </div>
 
         <div class="quickBlock dualHide">
@@ -2742,9 +2814,9 @@
         </div>
         <div class="guideItem">
           <strong>③ 双图快修（修一张到满意）</strong>
-          <p>左右两大区直接拖图 / Ctrl+V。左图定基准比例，替换自动 cover 对齐。<br>
+          <p>左右两大区直接拖图 / Ctrl+V。左图定基准比例；替换后可<strong>缩放/拖动</strong>选构图，再点应用锁定。<br>
           快捷键：<kbd>Z</kbd> 放大左格 · <kbd>X</kbd> 放大右格 · <kbd>V</kbd> 放大成品 · <kbd>Shift</kbd>+<kbd>C</kbd> 复制结果。<br>
-          成品区有大 🔍，双击画布也能放大。</p>
+          预览后滚轮缩放、拖红框格平移构图。</p>
         </div>
         <div class="guideItem">
           <strong>④ 记忆箱（回看复制过的图）</strong>
@@ -2786,7 +2858,7 @@
         <li><kbd>Delete</kbd> 删除选中框 · <kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤回 · <kbd>Ctrl</kbd>+<kbd>Y</kbd> 重做</li>
         <li>点左/右分镜图选格 · <kbd>Enter</kbd> 应用到当前宫格</li>
         <li><strong>顺序拼板</strong>：多图进池 → 点小格 1→9 → 复制成片 / 记忆箱</li>
-        <li><strong>双图快修</strong>：左右大投放图 · 左图定基准 · cover 对齐</li>
+        <li><strong>双图快修</strong>：左右大投放图 · 预览后缩放/拖动构图再锁定</li>
         <li>双图：<kbd>Z</kbd>/<kbd>X</kbd>/<kbd>V</kbd> 放大 · <kbd>Shift</kbd>+<kbd>C</kbd> 复制</li>
         <li>右下角 <strong>用法</strong> = 完整说明 · <strong>?</strong> = 本帮助 · <strong>箱</strong> = 记忆箱</li>
       </ul>
@@ -3728,44 +3800,185 @@
       syncCellPickBadge();
     }
 
-    /** 源矩形 cover 填入目标矩形（等比铺满，居中裁切） */
-    function drawImageRectCover(context, image, sx, sy, sw, sh, dx, dy, dw, dh) {
+    /**
+     * 源矩形等比放入目标矩形，支持自由缩放 + 平移（默认 scale=1 等价 cover 居中裁切）
+     * scale：相对 cover 的倍率；panX/panY：相对居中位置的像素偏移（目标空间）
+     */
+    function drawImageRectTransform(context, image, sx, sy, sw, sh, dx, dy, dw, dh, transform = {}) {
       if (!image || sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0) return;
-      const scale = Math.max(dw / sw, dh / sh);
-      const tw = sw * scale;
-      const th = sh * scale;
-      const ox = dx + (dw - tw) / 2;
-      const oy = dy + (dh - th) / 2;
+      const userScale = Math.max(0.2, Math.min(5, Number(transform.scale) || 1));
+      const panX = Number(transform.panX) || 0;
+      const panY = Number(transform.panY) || 0;
+      const coverScale = Math.max(dw / sw, dh / sh);
+      const totalScale = coverScale * userScale;
+      const tw = sw * totalScale;
+      const th = sh * totalScale;
+      let ox = dx + (dw - tw) / 2 + panX;
+      let oy = dy + (dh - th) / 2 + panY;
+      // scale≥1 时限制平移，保证格内始终铺满（可拖选构图，不露底）
+      if (userScale >= 1 - 1e-6) {
+        if (tw >= dw) ox = Math.min(dx, Math.max(dx + dw - tw, ox));
+        else ox = dx + (dw - tw) / 2;
+        if (th >= dh) oy = Math.min(dy, Math.max(dy + dh - th, oy));
+        else oy = dy + (dh - th) / 2;
+      }
       context.save();
       context.beginPath();
       context.rect(dx, dy, dw, dh);
       context.clip();
       context.drawImage(image, sx, sy, sw, sh, ox, oy, tw, th);
       context.restore();
+      return { ox, oy, tw, th, totalScale, coverScale, userScale };
+    }
+
+    /** 兼容旧调用：纯 cover 居中 */
+    function drawImageRectCover(context, image, sx, sy, sw, sh, dx, dy, dw, dh) {
+      return drawImageRectTransform(context, image, sx, sy, sw, sh, dx, dy, dw, dh, { scale: 1, panX: 0, panY: 0 });
+    }
+
+    function getPatchTransform(patch = cellPatch) {
+      if (!patch) return { scale: 1, panX: 0, panY: 0 };
+      return {
+        scale: Math.max(0.2, Math.min(5, Number(patch.scale) || 1)),
+        panX: Number(patch.panX) || 0,
+        panY: Number(patch.panY) || 0
+      };
+    }
+
+    function containScaleRelative(src, dst) {
+      if (!src?.w || !src?.h || !dst?.w || !dst?.h) return 1;
+      const cover = Math.max(dst.w / src.w, dst.h / src.h);
+      const contain = Math.min(dst.w / src.w, dst.h / src.h);
+      if (!cover) return 1;
+      return Math.max(0.2, Math.min(1, contain / cover));
     }
 
     function drawCellPatch(context, w, h, patch = cellPatch) {
       if (!patch || !patch.image) return;
       const sourceW = patch.image.naturalWidth || patch.image.width;
       const sourceH = patch.image.naturalHeight || patch.image.height;
-      // 源格按素材图尺寸；目标格按当前画布上底图布局
       const src = gridCellRect(patch.sourceIndex, sourceW, sourceH, patch.image);
       const dst = gridCellRect(patch.targetIndex, w, h, baseImage);
-      // P1：等比 cover 填入目标格，避免非等比拉伸
-      drawImageRectCover(
+      const tf = getPatchTransform(patch);
+      drawImageRectTransform(
         context,
         patch.image,
         src.x, src.y, src.w, src.h,
-        dst.x, dst.y, dst.w, dst.h
+        dst.x, dst.y, dst.w, dst.h,
+        tf
       );
       if (patch.guides) {
         context.save();
         context.strokeStyle = "#ff3b30";
         context.lineWidth = Math.max(3, w / 360);
         context.strokeRect(dst.x + 2, dst.y + 2, dst.w - 4, dst.h - 4);
+        // 角标提示可拖
+        const tag = `${Math.round(tf.scale * 100)}%`;
+        context.font = `bold ${Math.max(12, w / 55)}px "Microsoft YaHei", sans-serif`;
+        context.fillStyle = "rgba(255,59,48,0.92)";
+        const pad = Math.max(4, w / 200);
+        const tw = context.measureText(tag).width + pad * 2;
+        const th = Math.max(16, w / 48);
+        context.fillRect(dst.x + 4, dst.y + 4, tw, th);
+        context.fillStyle = "#fff";
+        context.textBaseline = "middle";
+        context.fillText(tag, dst.x + 4 + pad, dst.y + 4 + th / 2);
         context.restore();
       }
     }
+
+    function syncPatchTransformUi() {
+      const bar = document.getElementById("dualTransformBar");
+      const range = document.getElementById("patchScaleRange");
+      const label = document.getElementById("patchScaleLabel");
+      const active = !!(cellPatch && cellPatch.image);
+      if (bar) bar.classList.toggle("is-active", active && document.body.classList.contains("work-dual"));
+      document.body.classList.toggle("canvas-patch-drag", active && document.body.classList.contains("work-dual"));
+      if (!active) return;
+      const tf = getPatchTransform(cellPatch);
+      const pct = Math.round(tf.scale * 100);
+      if (range && String(range.value) !== String(pct)) range.value = String(pct);
+      if (label) label.textContent = `${pct}%`;
+    }
+
+    let patchPreviewThumbTimer = 0;
+    function schedulePatchPreviewThumb() {
+      if (!cellPatch || !baseImage) return;
+      clearTimeout(patchPreviewThumbTimer);
+      patchPreviewThumbTimer = setTimeout(() => {
+        try {
+          const c = makePatchedImageCanvas();
+          if (!c) return;
+          const url = c.toDataURL("image/jpeg", 0.72);
+          if (bigTargetPreviewImg) bigTargetPreviewImg.src = url;
+          if (targetPreviewImg) targetPreviewImg.src = url;
+        } catch (_) { /* ignore */ }
+      }, 80);
+    }
+
+    function setPatchTransform({ scale, panX, panY, silent = false } = {}) {
+      if (!cellPatch) return;
+      if (scale != null) cellPatch.scale = Math.max(0.2, Math.min(5, Number(scale) || 1));
+      if (panX != null) cellPatch.panX = Number(panX) || 0;
+      if (panY != null) cellPatch.panY = Number(panY) || 0;
+      // 重新应用 clamp（通过绘制路径）
+      if (baseImage && cellPatch.image) {
+        const sw = cellPatch.image.naturalWidth || cellPatch.image.width;
+        const sh = cellPatch.image.naturalHeight || cellPatch.image.height;
+        const tw = baseImage.naturalWidth || baseImage.width || outputW;
+        const th = baseImage.naturalHeight || baseImage.height || outputH;
+        const src = gridCellRect(cellPatch.sourceIndex, sw, sh, cellPatch.image);
+        const dst = gridCellRect(cellPatch.targetIndex, tw, th, baseImage);
+        const tf = getPatchTransform(cellPatch);
+        const coverScale = Math.max(dst.w / src.w, dst.h / src.h);
+        const totalScale = coverScale * tf.scale;
+        const drawW = src.w * totalScale;
+        const drawH = src.h * totalScale;
+        if (tf.scale >= 1 - 1e-6) {
+          if (drawW >= dst.w) {
+            const minPanX = dst.w / 2 - drawW / 2;
+            const maxPanX = drawW / 2 - dst.w / 2;
+            // pan is offset from center; clamp so image still covers
+            const maxAbsX = Math.max(0, (drawW - dst.w) / 2);
+            cellPatch.panX = Math.min(maxAbsX, Math.max(-maxAbsX, tf.panX));
+          } else cellPatch.panX = 0;
+          if (drawH >= dst.h) {
+            const maxAbsY = Math.max(0, (drawH - dst.h) / 2);
+            cellPatch.panY = Math.min(maxAbsY, Math.max(-maxAbsY, tf.panY));
+          } else cellPatch.panY = 0;
+        }
+      }
+      syncPatchTransformUi();
+      render();
+      schedulePatchPreviewThumb();
+      if (!silent && cellPatchHint) {
+        const tf = getPatchTransform(cellPatch);
+        cellPatchHint.textContent = `构图中：缩放 ${Math.round(tf.scale * 100)}% · 拖红框格平移 · 滚轮缩放 · 满意后「应用到左图」锁定`;
+      }
+    }
+
+    function resetPatchTransform({ fitContain = false, silent = false } = {}) {
+      if (!cellPatch) return;
+      let scale = 1;
+      if (fitContain && baseImage && cellPatch.image) {
+        const sw = cellPatch.image.naturalWidth || cellPatch.image.width;
+        const sh = cellPatch.image.naturalHeight || cellPatch.image.height;
+        const tw = baseImage.naturalWidth || baseImage.width || outputW;
+        const th = baseImage.naturalHeight || baseImage.height || outputH;
+        const src = gridCellRect(cellPatch.sourceIndex, sw, sh, cellPatch.image);
+        const dst = gridCellRect(cellPatch.targetIndex, tw, th, baseImage);
+        scale = containScaleRelative(src, dst);
+      }
+      cellPatch.scale = scale;
+      cellPatch.panX = 0;
+      cellPatch.panY = 0;
+      setPatchTransform({ silent: true });
+      if (!silent) {
+        showActionToast(fitContain ? "已完整显示源格（可再拖/缩放）" : "已复位为居中 cover", "info");
+      }
+    }
+
+    let patchDrag = null; // { startX, startY, panX0, panY0 }
 
     // 双图基准比例（以左图为准）
     let dualBaseAspect = null; // w/h
@@ -3776,7 +3989,7 @@
       if (!el) return;
       if (dualBaseSize && dualBaseSize.w) {
         const r = dualBaseAspect ? dualBaseAspect.toFixed(3) : "?";
-        el.innerHTML = `基准（左图）：<strong>${dualBaseSize.w}×${dualBaseSize.h}</strong> · 比例 ${r} · 后续替换 cover 对齐格`;
+        el.innerHTML = `基准（左图）：<strong>${dualBaseSize.w}×${dualBaseSize.h}</strong> · 比例 ${r} · 替换后可缩放/拖动构图再锁定`;
       } else {
         el.textContent = "基准比例：未设定 · 先放左图（目标底图）";
       }
@@ -3834,8 +4047,19 @@
       const sa = srcRect.w / srcRect.h;
       const da = dstRect.w / dstRect.h;
       if (Math.abs(sa - da) / da > 0.08) {
-        showActionToast("格比例略有差异，已 cover 裁切对齐", "info");
+        showActionToast("格比例不同：可拖动/缩放选构图，再点应用锁定", "info");
       }
+    }
+
+    function hitTestPatchCell(pt) {
+      if (!cellPatch || !baseImage) return null;
+      const w = outputW || canvas.width;
+      const h = outputH || canvas.height;
+      const dst = gridCellRect(cellPatch.targetIndex, w, h, baseImage);
+      if (pt.x >= dst.x && pt.x <= dst.x + dst.w && pt.y >= dst.y && pt.y <= dst.y + dst.h) {
+        return dst;
+      }
+      return null;
     }
 
     function makePatchedImageCanvas() {
@@ -4373,7 +4597,7 @@
             }
           }
         }
-        cellPatchHint.textContent = "素材已载入：点右图选素材格，点左图选目标格，再预览/应用（cover 对齐）。";
+        cellPatchHint.textContent = "素材已载入：点右图选素材格，点左图选目标格 → 预览 → 拖/缩放构图 → 应用锁定。";
         showActionToast("右图素材已载入", "success");
         requestAnimationFrame(() => updatePreviewOverlays());
       });
@@ -4424,13 +4648,21 @@
       if (!donorImage) {
         showActionToast("先放入要替换素材2", "warn");
         cellPatchHint.textContent = "请先放入要替换素材2，再选择素材分镜。";
-        cellPatchHint.textContent = "请先在“宫格分镜替换”里上传素材宫格图。";
         return false;
       }
+      const sourceIndex = Number(donorCellInput.value);
+      const targetIndex = Number(targetCellInput.value);
+      const keepTf = cellPatch
+        && cellPatch.image === donorImage
+        && cellPatch.sourceIndex === sourceIndex
+        && cellPatch.targetIndex === targetIndex;
       cellPatch = {
         image: donorImage,
-        sourceIndex: Number(donorCellInput.value),
-        targetIndex: Number(targetCellInput.value)
+        sourceIndex,
+        targetIndex,
+        scale: keepTf ? (cellPatch.scale ?? 1) : 1,
+        panX: keepTf ? (cellPatch.panX ?? 0) : 0,
+        panY: keepTf ? (cellPatch.panY ?? 0) : 0
       };
       return true;
     }
@@ -4448,8 +4680,12 @@
         const dst = gridCellRect(Number(targetCellInput.value), tw, th, baseImage);
         maybeWarnCellAspect(src, dst);
       }
-      cellPatchHint.textContent = `预览：右图第 ${sourceNo} 格 → 左图第 ${targetNo} 格（cover 对齐）。满意后点「应用到左图」。`;
+      const pct = Math.round(getPatchTransform(cellPatch).scale * 100);
+      cellPatchHint.textContent = `预览：右 ${sourceNo} → 左 ${targetNo} · 缩放 ${pct}% · 拖红框格/滚轮调构图，满意后「应用到左图」锁定`;
+      syncPatchTransformUi();
       render();
+      schedulePatchPreviewThumb();
+      showActionToast("可拖动/缩放分镜构图，再点应用锁定", "info");
     }
 
     function applyCellPatch() {
@@ -4462,18 +4698,19 @@
       outputW = patchedCanvas.width;
       outputH = patchedCanvas.height;
       cellPatch = null;
+      patchDrag = null;
+      syncPatchTransformUi();
       dropzone.classList.add("has-image");
       targetPreviewDropzone.classList.add("has-image");
       targetPreviewImg.src = lockedDataUrl;
       bigTargetPreviewBody.classList.add("has-image");
       bigTargetPreviewImg.src = lockedDataUrl;
       targetDropText.innerHTML = "较完美成品1已锁定<br>可以继续替换下一个分镜";
-      cellPatchHint.textContent = "已锁定当前替换结果：它已经变成新的较完美成品1。现在可以继续点击下一组分镜再替换。";
+      cellPatchHint.textContent = "已锁定构图：当前结果已成为新的较完美成品1。可继续替换下一格。";
       setDualBaseFromImage(patchedCanvas);
       render();
       updateCellGlow("target");
-      showActionToast("已应用 · 下方可看完整成品 · Shift+C 复制", "success");
-      // 应用后滚到成品画布，避免「下滑看不全」
+      showActionToast("已锁定构图 · 下方可看完整成品 · Shift+C 复制", "success");
       requestAnimationFrame(() => {
         const sc = document.getElementById("canvasScroller");
         if (sc) try { sc.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_) {}
@@ -4802,15 +5039,34 @@
     });
 
     canvas.addEventListener("mousemove", event => {
-      if (dragState) return;
-      const hit = hitTest(canvasPoint(event));
+      if (dragState || patchDrag) return;
+      const pt = canvasPoint(event);
+      if (cellPatch && hitTestPatchCell(pt)) {
+        setCanvasCursor("dragging");
+        return;
+      }
+      const hit = hitTest(pt);
       setCanvasCursor(hit?.mode || null);
     });
     canvas.addEventListener("mouseleave", () => {
-      if (!dragState) setCanvasCursor(null);
+      if (!dragState && !patchDrag) setCanvasCursor(null);
     });
     canvas.addEventListener("mousedown", event => {
       const pt = canvasPoint(event);
+      // 双图预览中：优先拖动分镜构图
+      if (cellPatch && hitTestPatchCell(pt)) {
+        event.preventDefault();
+        const tf = getPatchTransform(cellPatch);
+        patchDrag = {
+          startX: pt.x,
+          startY: pt.y,
+          panX0: tf.panX,
+          panY0: tf.panY
+        };
+        document.body.classList.add("canvas-patch-dragging");
+        setCanvasCursor("dragging");
+        return;
+      }
       const hit = hitTest(pt);
       if (!hit) return;
       if (event.ctrlKey || event.shiftKey || multiSelectInput.checked) {
@@ -4838,6 +5094,15 @@
       setCanvasCursor(hit.mode === "resize" ? "resize" : "dragging");
     });
     window.addEventListener("mousemove", event => {
+      if (patchDrag && cellPatch) {
+        const pt = canvasPoint(event);
+        setPatchTransform({
+          panX: patchDrag.panX0 + (pt.x - patchDrag.startX),
+          panY: patchDrag.panY0 + (pt.y - patchDrag.startY),
+          silent: true
+        });
+        return;
+      }
       if (!dragState) return;
       setCanvasCursor(dragState.mode === "resize" ? "resize" : "dragging");
       const pt = canvasPoint(event);
@@ -4858,6 +5123,16 @@
       render();
     });
     window.addEventListener("mouseup", () => {
+      if (patchDrag) {
+        patchDrag = null;
+        document.body.classList.remove("canvas-patch-dragging");
+        setCanvasCursor(null);
+        if (cellPatch && cellPatchHint) {
+          const tf = getPatchTransform(cellPatch);
+          cellPatchHint.textContent = `构图中：缩放 ${Math.round(tf.scale * 100)}% · 拖红框格平移 · 滚轮缩放 · 满意后「应用到左图」锁定`;
+        }
+        return;
+      }
       if (!dragState) return;
       if (stateSignature() !== dragState.beforeSignature) {
         // A3: use same push path as other subtitle edits
@@ -4873,6 +5148,39 @@
       }
       dragState = null;
       setCanvasCursor(null);
+    });
+    // 成品画布：预览分镜时滚轮缩放构图
+    canvas.addEventListener("wheel", event => {
+      if (!cellPatch) return;
+      const pt = canvasPoint(event);
+      if (!hitTestPatchCell(pt)) return;
+      event.preventDefault();
+      const tf = getPatchTransform(cellPatch);
+      const factor = event.deltaY > 0 ? 0.92 : 1.08;
+      setPatchTransform({ scale: tf.scale * factor, silent: true });
+    }, { passive: false });
+
+    // 分镜自由变换条
+    document.getElementById("patchZoomInBtn")?.addEventListener("click", () => {
+      if (!cellPatch) return previewCellPatch();
+      setPatchTransform({ scale: getPatchTransform(cellPatch).scale * 1.12 });
+    });
+    document.getElementById("patchZoomOutBtn")?.addEventListener("click", () => {
+      if (!cellPatch) return previewCellPatch();
+      setPatchTransform({ scale: getPatchTransform(cellPatch).scale / 1.12 });
+    });
+    document.getElementById("patchResetTfBtn")?.addEventListener("click", () => {
+      if (!cellPatch) return showActionToast("请先点「预览覆盖」", "warn");
+      resetPatchTransform({ fitContain: false });
+    });
+    document.getElementById("patchFitContainBtn")?.addEventListener("click", () => {
+      if (!cellPatch) return showActionToast("请先点「预览覆盖」", "warn");
+      resetPatchTransform({ fitContain: true });
+    });
+    document.getElementById("patchScaleRange")?.addEventListener("input", e => {
+      if (!cellPatch) return;
+      const pct = Number(e.target.value) || 100;
+      setPatchTransform({ scale: pct / 100, silent: true });
     });
 
     function getExportScale() {
@@ -4963,9 +5271,21 @@
     document.getElementById("applyPatchBtnTop")?.addEventListener("click", applyCellPatch);
     const clearPreviewFn = () => {
       cellPatch = null;
+      patchDrag = null;
       internalSwapSelection.target = [];
       internalSwapSelection.donor = [];
       if (cellPatchHint) cellPatchHint.textContent = "已清除预览。当前主宫格图不会被改变。";
+      syncPatchTransformUi();
+      // 恢复左预览为原底图
+      try {
+        if (baseImage && bigTargetPreviewImg) {
+          const url = baseImage.toDataURL ? baseImage.toDataURL("image/jpeg", 0.85) : (baseImage.src || bigTargetPreviewImg.src);
+          if (baseImage.toDataURL) {
+            bigTargetPreviewImg.src = url;
+            if (targetPreviewImg) targetPreviewImg.src = url;
+          }
+        }
+      } catch (_) { /* ignore */ }
       render();
       updateSwapGlows();
       showActionToast("已清除预览", "warn");
@@ -5860,7 +6180,7 @@
         if (dropHint) dropHint.textContent = "可多选 · PNG/JPG/WebP · Ctrl+V 粘贴 · 本地处理不上传";
       } else {
         if (title) title.textContent = "双图快修 · 左目标 / 右素材";
-        if (hint) hint.textContent = "两大区直接粘贴点格 · 左图定基准比例 · 替换 cover 对齐";
+        if (hint) hint.textContent = "点格预览 → 拖/缩放选构图 → 应用锁定";
         if (dropTitle) dropTitle.textContent = "双图模式请用右侧两大投放区";
         if (dropHint) dropHint.textContent = "顶栏可切换「粘贴到左/右」";
         if (dualBaseAspect) applyDualPreviewAspect(dualBaseAspect);
@@ -5869,6 +6189,7 @@
         syncPasteTargetUi();
         requestAnimationFrame(() => updatePreviewOverlays());
       }
+      syncPatchTransformUi();
       try { localStorage.setItem("vedio-design-work-mode", workMode); } catch (_) {}
       if (!silent) showActionToast(workMode === "collage" ? "顺序拼板模式" : "双图快修模式", "info");
     }
