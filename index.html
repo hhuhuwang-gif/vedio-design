@@ -1885,6 +1885,9 @@
             <span class="productCount" id="productCount">0</span>
           </div>
           <p class="mini">复制/存入后可在此回看 · 点图放大查瑕疵 · 一键再复制（本机保存）</p>
+          <div class="collageOpts">
+            <label><input id="memoryTodayOnly" type="checkbox"> 仅显示今天</label>
+          </div>
           <div class="stackButtons">
             <button id="boxCopySelectedBtn" class="success" type="button">复制选中</button>
             <button id="boxSelectAllBtn" class="secondary" type="button">全选</button>
@@ -1915,6 +1918,10 @@
             </div>
           </div>
           <div class="cellPickBadge" id="cellPickBadge">目标 <em id="badgeTargetCell">1</em> · 素材 <em id="badgeDonorCell">1</em></div>
+          <div class="stackButtons" style="margin-top:8px;">
+            <button id="zoomTargetCellBtn" class="secondary" type="button">🔍 放大左格</button>
+            <button id="zoomDonorCellBtn" class="secondary" type="button">🔍 放大右格</button>
+          </div>
           <div class="miniGridLabel" style="margin-top:10px;">
             <div>
               <label for="donorCell">素材格</label>
@@ -1938,6 +1945,10 @@
             <button id="applyPatchBtn" class="success" type="button">应用到左图</button>
           </div>
           <div class="stackButtons" style="margin-top:8px;">
+            <button id="dualCopyResultBtn" class="success" type="button">复制左图结果</button>
+            <button id="dualSaveMemoryBtn" class="orange" type="button">左图存记忆箱</button>
+          </div>
+          <div class="stackButtons" style="margin-top:8px;">
             <button id="mirrorTargetCellBtn" class="success" type="button">镜像左格</button>
             <button id="mirrorDonorCellBtn" class="success" type="button">镜像右格</button>
           </div>
@@ -1953,7 +1964,7 @@
             <button id="exportCellBtn" class="secondary" type="button">导出小分镜</button>
             <button id="clearPatchBtn" class="warn" type="button">清除预览</button>
           </div>
-          <div class="cellPatchHint" id="cellPatchHint">点右侧大图选格。替换默认按目标格等比 cover 填充（对齐左图基准）。</div>
+          <div class="cellPatchHint" id="cellPatchHint">点右侧大图选格。可 🔍 放大当前格查瑕疵；修完后「复制左图结果」。</div>
         </div>
 
         <div class="quickBlock dualHide">
@@ -5543,11 +5554,13 @@
             c.getContext("2d").drawImage(img, 0, 0);
             blob = await canvasToBlob(c);
           }
-          const ok = await copyBlobToClipboard(blob);
-          if (ok) {
-            await saveBlobToMemoryBox(blob, { askName: false, suggestedName: defaultProductName() + "_预览复制" });
-            showActionToast("已复制，并记入记忆箱", "success");
-          }
+          const result = await copyBlobWithFallback(blob, {
+            name: defaultProductName() + "_预览复制",
+            saveMemory: true
+          });
+          if (result.copied) showActionToast("已复制，并记入记忆箱", "success");
+          else if (result.downloaded) showActionToast("复制受限，已下载并记入记忆箱", "warn");
+          else showActionToast("复制失败", "warn");
         } catch (err) {
           console.error(err);
           showActionToast("复制失败", "warn");
@@ -5609,32 +5622,127 @@
       return false;
     }
 
+    /** 复制失败时自动下载兜底 */
+    function downloadBlobAsPng(blob, basename = "图片") {
+      if (!blob) return;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = stampFilename(sanitizeFileName(basename), "png");
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    }
+
+    async function copyBlobWithFallback(blob, { name = "图片", saveMemory = false, w, h } = {}) {
+      if (!blob) return { copied: false, downloaded: false };
+      const ok = await copyBlobToClipboard(blob);
+      if (ok) {
+        if (saveMemory) {
+          await saveBlobToMemoryBox(blob, {
+            askName: false,
+            suggestedName: name || defaultProductName(),
+            w,
+            h
+          });
+        }
+        return { copied: true, downloaded: false };
+      }
+      // 兜底下载
+      downloadBlobAsPng(blob, name);
+      if (saveMemory) {
+        await saveBlobToMemoryBox(blob, {
+          askName: false,
+          suggestedName: name || defaultProductName(),
+          w,
+          h
+        });
+      }
+      return { copied: false, downloaded: true };
+    }
+
     async function copyCanvasToClipboard(canvas, { saveMemory = true, name } = {}) {
       if (!canvas) return false;
       try {
         const scale = typeof getExportScale === "function" ? getExportScale() : 1;
         const scaled = scale > 1 && typeof scaleCanvas === "function" ? scaleCanvas(canvas, scale) : canvas;
         const blob = await canvasToBlob(scaled);
-        const ok = await copyBlobToClipboard(blob);
-        if (!ok) {
-          showActionToast("复制失败：请用 HTTPS/本机服务打开，或改用下载", "warn");
-          return false;
+        const result = await copyBlobWithFallback(blob, {
+          name: name || defaultProductName(),
+          saveMemory,
+          w: scaled.width,
+          h: scaled.height
+        });
+        if (result.copied) {
+          showActionToast(saveMemory ? "已复制到剪贴板 · 已记入记忆箱" : "已复制到剪贴板", "success");
+          return true;
         }
-        if (saveMemory) {
-          await saveBlobToMemoryBox(blob, {
-            askName: false,
-            suggestedName: name || defaultProductName(),
-            w: scaled.width,
-            h: scaled.height
-          });
+        if (result.downloaded) {
+          showActionToast(saveMemory ? "复制受限，已改为下载 · 已记入记忆箱" : "复制受限，已改为下载", "warn");
+          return true;
         }
-        showActionToast(saveMemory ? "已复制到剪贴板 · 已记入记忆箱" : "已复制到剪贴板", "success");
-        return true;
+        showActionToast("复制与下载均失败", "warn");
+        return false;
       } catch (err) {
         console.error(err);
         showActionToast("复制失败", "warn");
         return false;
       }
+    }
+
+    function extractDualCellCanvas(side) {
+      const isTarget = side !== "donor";
+      const image = isTarget ? baseImage : donorImage;
+      const idx = Number(isTarget ? targetCellInput.value : donorCellInput.value) || 0;
+      if (!image) {
+        showActionToast(isTarget ? "请先放入左图" : "请先放入右图", "warn");
+        return null;
+      }
+      const piece = extractCellToCanvas(image, idx, 900);
+      return { piece, idx, label: isTarget ? "左" : "右" };
+    }
+
+    function zoomDualSelectedCell(side) {
+      const got = extractDualCellCanvas(side);
+      if (!got) return;
+      openZoomPreview(got.piece, `${got.label}图第 ${got.idx + 1} 格 · 查瑕疵`);
+    }
+
+    async function copyDualLeftResult() {
+      if (!baseImage) {
+        showActionToast("请先放入/生成左图结果", "warn");
+        return;
+      }
+      // baseImage 可能是 canvas 或 Image
+      let canvas;
+      if (baseImage instanceof HTMLCanvasElement) {
+        canvas = baseImage;
+      } else {
+        canvas = document.createElement("canvas");
+        const w = baseImage.naturalWidth || baseImage.width;
+        const h = baseImage.naturalHeight || baseImage.height;
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext("2d").drawImage(baseImage, 0, 0);
+      }
+      await copyCanvasToClipboard(canvas, { saveMemory: true, name: defaultProductName() + "_双图" });
+    }
+
+    async function saveDualLeftToMemory() {
+      if (!baseImage) {
+        showActionToast("请先放入/生成左图结果", "warn");
+        return;
+      }
+      let canvas;
+      if (baseImage instanceof HTMLCanvasElement) {
+        canvas = baseImage;
+      } else {
+        canvas = document.createElement("canvas");
+        const w = baseImage.naturalWidth || baseImage.width;
+        const h = baseImage.naturalHeight || baseImage.height;
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext("2d").drawImage(baseImage, 0, 0);
+      }
+      await saveCanvasToProductBox(canvas, { askName: true, suggestedName: defaultProductName() + "_双图" });
     }
 
     async function composeAndCopy() {
@@ -5819,17 +5927,41 @@
       }
     }
 
+    function isSameLocalDay(ts, now = Date.now()) {
+      const a = new Date(ts);
+      const b = new Date(now);
+      return a.getFullYear() === b.getFullYear()
+        && a.getMonth() === b.getMonth()
+        && a.getDate() === b.getDate();
+    }
+
+    function getVisibleProducts() {
+      const todayOnly = document.getElementById("memoryTodayOnly")?.checked;
+      if (!todayOnly) return productCache;
+      return productCache.filter(p => isSameLocalDay(p.createdAt));
+    }
+
     function renderProductList() {
       const listEl = document.getElementById("productList");
       const countEl = document.getElementById("productCount");
-      if (countEl) countEl.textContent = String(productCache.length);
+      const visible = getVisibleProducts();
+      if (countEl) {
+        const todayOnly = document.getElementById("memoryTodayOnly")?.checked;
+        countEl.textContent = todayOnly
+          ? `${visible.length}/${productCache.length}`
+          : String(productCache.length);
+      }
       if (!listEl) return;
       listEl.innerHTML = "";
       if (!productCache.length) {
         listEl.innerHTML = '<div class="productEmpty">记忆箱为空<br>复制成片 / 存入记忆箱 后可在此回看</div>';
         return;
       }
-      productCache.forEach(item => {
+      if (!visible.length) {
+        listEl.innerHTML = '<div class="productEmpty">今天还没有记录<br>取消「仅显示今天」可看全部</div>';
+        return;
+      }
+      visible.forEach(item => {
         const row = document.createElement("div");
         row.className = "productItem" + (productSelected.has(item.id) ? " selected" : "");
 
@@ -6012,8 +6144,15 @@
           showActionToast("找不到该图", "warn");
           return;
         }
-        const ok = await copyBlobToClipboard(full.blob);
-        showActionToast(ok ? "已复制到剪贴板" : "复制失败，可点放大后重试", ok ? "success" : "warn");
+        const result = await copyBlobWithFallback(full.blob, {
+          name: full.name || "记忆图",
+          saveMemory: false,
+          w: full.w,
+          h: full.h
+        });
+        if (result.copied) showActionToast("已复制到剪贴板", "success");
+        else if (result.downloaded) showActionToast("复制受限，已改为下载", "warn");
+        else showActionToast("复制失败", "warn");
       } catch (err) {
         console.error(err);
         showActionToast("复制失败", "warn");
@@ -6128,20 +6267,29 @@
       if (ids.length > 1) showActionToast(`已复制第 1 张（共勾选 ${ids.length}，剪贴板一次一张）`, "info");
     });
     document.getElementById("boxSelectAllBtn")?.addEventListener("click", () => {
-      if (!productCache.length) {
-        showActionToast("记忆箱为空", "warn");
+      const visible = getVisibleProducts();
+      if (!visible.length) {
+        showActionToast("当前列表为空", "warn");
         return;
       }
-      const allSelected = productCache.every(p => productSelected.has(p.id));
+      const allSelected = visible.every(p => productSelected.has(p.id));
       if (allSelected) {
-        productSelected.clear();
+        visible.forEach(p => productSelected.delete(p.id));
         showActionToast("已取消全选", "info");
       } else {
-        productCache.forEach(p => productSelected.add(p.id));
-        showActionToast("已全选", "success");
+        visible.forEach(p => productSelected.add(p.id));
+        showActionToast("已全选当前列表", "success");
       }
       renderProductList();
     });
+    document.getElementById("memoryTodayOnly")?.addEventListener("change", e => {
+      try { localStorage.setItem("vedio-design-memory-today", e.target.checked ? "1" : "0"); } catch (_) {}
+      renderProductList();
+    });
+    document.getElementById("zoomTargetCellBtn")?.addEventListener("click", () => zoomDualSelectedCell("target"));
+    document.getElementById("zoomDonorCellBtn")?.addEventListener("click", () => zoomDualSelectedCell("donor"));
+    document.getElementById("dualCopyResultBtn")?.addEventListener("click", () => copyDualLeftResult());
+    document.getElementById("dualSaveMemoryBtn")?.addEventListener("click", () => saveDualLeftToMemory());
     document.getElementById("boxClearBtn")?.addEventListener("click", async () => {
       if (!productCache.length) {
         showActionToast("记忆箱已空", "info");
@@ -6170,6 +6318,8 @@
     try {
       if (localStorage.getItem("vedio-design-allow-dup") === "1" && allowDupCellsEl) allowDupCellsEl.checked = true;
       if (localStorage.getItem("vedio-design-export-nine") === "1" && exportNineCellsEl) exportNineCellsEl.checked = true;
+      const todayEl = document.getElementById("memoryTodayOnly");
+      if (todayEl && localStorage.getItem("vedio-design-memory-today") === "1") todayEl.checked = true;
       const wm = localStorage.getItem("vedio-design-work-mode");
       setWorkMode(wm === "dual" ? "dual" : "collage", { silent: true });
     } catch (_) {
